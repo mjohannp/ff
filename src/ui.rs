@@ -1,16 +1,23 @@
 //! Darstellung im Stil des Norton Commander.
-//! Nutzt nur die Standardfarben des Terminals, Hervorhebung über fett, matt und invertiert.
+//! Nutzt die Standardfarben des Terminals, Hervorhebung über fett, matt und invertiert.
+//! Nur das Syntax-Highlighting verwendet zusätzlich die ANSI-Farben des Terminals.
 
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
     style::Style,
-    text::Line,
+    text::{Line, Span},
     widgets::{Block, BorderType, List, ListItem, Paragraph},
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::{browser::Browser, details::ROW_COUNT, entry::sanitize, preview::RowStyle};
+use crate::{
+    browser::Browser,
+    details::ROW_COUNT,
+    entry::sanitize,
+    highlight::Token,
+    preview::{Row, RowStyle},
+};
 
 /// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
@@ -90,7 +97,7 @@ fn draw_preview(frame: &mut Frame, browser: &mut Browser, area: Rect) {
         .iter()
         .skip(scroll)
         .take(height)
-        .map(|row| Line::styled(row.text.clone(), text_style(row.style)))
+        .map(preview_line)
         .collect();
 
     if total > height {
@@ -126,6 +133,29 @@ fn shorten_left(text: &str, width: usize) -> String {
         .collect();
     tail.reverse();
     format!("…{}", tail.into_iter().collect::<String>())
+}
+
+fn preview_line(row: &Row) -> Line<'static> {
+    if row.segments.is_empty() {
+        return Line::styled(row.text.clone(), text_style(row.style));
+    }
+    let mut start = 0;
+    let spans = row.segments.iter().map(|&(end, token)| {
+        let text = row.text[start..end].to_owned();
+        start = end;
+        Span::styled(text, token.map_or(Style::new(), token_style))
+    });
+    Line::from_iter(spans)
+}
+
+fn token_style(token: Token) -> Style {
+    match token {
+        Token::Keyword => Style::new().blue(),
+        Token::String => Style::new().green(),
+        Token::Constant => Style::new().magenta(),
+        Token::Name => Style::new().cyan(),
+        Token::Comment => Style::new().dim(),
+    }
 }
 
 fn text_style(style: RowStyle) -> Style {

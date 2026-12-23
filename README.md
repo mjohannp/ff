@@ -25,6 +25,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 ## Verhalten
 
 - Bei Verzeichnissen zeigt die Vorschau deren Inhalt.
+- Bei Textdateien in einer erkannten Sprache zeigt die Vorschau Syntax-Highlighting in den Farben des Terminals.
 - Die Metadaten zeigen Typ, Größe (bei Verzeichnissen die Anzahl der Einträge), Änderungsdatum und Rechte. In Fenstern mit weniger als 15 Zeilen entfallen sie.
 - Bei ZIP-Dateien (Endung `.zip`) listet die Vorschau den Inhalt mit entpackter Größe auf.
 - Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.

@@ -10,7 +10,7 @@ use ratatui::widgets::ListState;
 use crate::{
     details::{self, Details},
     entry::{Entry, read_directory},
-    preview::{Preview, Row},
+    preview::{Preview, Progress, Row},
 };
 
 pub struct Browser {
@@ -24,6 +24,7 @@ pub struct Browser {
     /// Umgebrochene Vorschau, gültig für die gemerkte Breite.
     rows: Vec<Row>,
     rows_width: Option<usize>,
+    highlighted: Progress,
     page: usize,
 }
 
@@ -39,6 +40,7 @@ impl Browser {
             preview: None,
             rows: Vec::new(),
             rows_width: None,
+            highlighted: Progress::default(),
             page: 1,
         };
         browser.select(first_index(&browser.entries));
@@ -104,9 +106,14 @@ impl Browser {
         if self.rows_width != Some(width) {
             self.rows = self.preview.as_ref().map_or(Vec::new(), |p| p.rows(width));
             self.rows_width = Some(width);
+            self.highlighted = Progress::default();
         }
         self.page = height;
         self.clamp_scroll();
+        if let Some(preview) = &mut self.preview {
+            let until = self.scroll + height;
+            preview.highlight(&mut self.rows, &mut self.highlighted, width, until);
+        }
         &self.rows
     }
 

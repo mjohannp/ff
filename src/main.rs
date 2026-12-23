@@ -2,6 +2,7 @@ mod archive;
 mod browser;
 mod details;
 mod entry;
+mod highlight;
 mod preview;
 mod ui;
 

@@ -7,6 +7,8 @@ edition = "2024"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 ratatui = "0.30.2"
 signal-hook = "0.4.6"
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-onig"] }
+two-face = "0.5.3"
 unicode-width = "0.2.3"
 zip = { version = "9.10.1", default-features = false }
 

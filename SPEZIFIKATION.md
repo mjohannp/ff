@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Dieses Dokument legt fest, was `ff` tut. Es beschreibt das Verhalten der Version 0.1.0 und wurde nachträglich aus dem Code abgeleitet (Stand 23.12.2026). Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
+Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
 ## Arbeitsweise
 
@@ -21,7 +21,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 
 | Kennung | Anforderung |
 |---|---|
-| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung. |
+| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Die Definitionen sind in `ff` eingebettet. |
 | R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
 | R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen. |
 | R-4 | Es gibt keine Konfigurationsdatei und keine Startparameter. Übergebene Parameter werden ignoriert. |
@@ -35,7 +35,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | O-2 | Die unterste Zeile zeigt die Tastenhilfe. Liegt eine Meldung vor, ersetzt diese die Hilfe bis zum nächsten Tastendruck. |
 | O-3 | In Fenstern mit weniger als 15 Zeilen entfallen die Metadaten zugunsten der Einträge. |
 | O-4 | Alle Bereiche haben doppelte Rahmenlinien und einen zentrierten Titel: Pfad des aktuellen Verzeichnisses, "Metadaten", Name der Auswahl. Zu lange Titel werden vorne mit "…" gekürzt. |
-| O-5 | `ff` nutzt nur die Standardfarben des Terminals. Verzeichnisse sind fett, versteckte Einträge matt, Hinweise kursiv, Auswahl und Meldungen invertiert. |
+| O-5 | `ff` nutzt für Text und Hintergrund die Standardfarben des Terminals. Nur das Syntax-Highlighting verwendet zusätzlich die ANSI-Farben des Terminals, feste Farbwerte gibt es nicht. Verzeichnisse sind fett, versteckte Einträge matt, Hinweise kursiv, Auswahl und Meldungen invertiert. |
 | O-6 | Passt die Vorschau nicht vollständig in ihren Bereich, steht unten rechts im Rahmen, bis zu wie viel Prozent sie angezeigt ist. |
 | O-7 | Steuerzeichen in Namen und Inhalten erscheinen als "·", damit sie die Darstellung nicht stören. |
 
@@ -83,6 +83,12 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | V-7 | Von einer Text- oder Binärdatei werden höchstens die ersten 256 KB geladen. Bei längeren Textdateien endet die Vorschau mit einem Hinweis darauf. |
 | V-8 | Als Archiv gilt eine Datei mit der Endung `.zip` (Groß- und Kleinschreibung egal), deren Inhaltsverzeichnis lesbar ist. Andernfalls wird sie nach V-9 eingeordnet. Ist sie danach eine Binärdatei, ergänzt der Hinweis "ZIP-Inhalt nicht lesbar". |
 | V-9 | Eine Datei ist eine Textdatei, wenn der geladene Teil kein Nullbyte enthält und gültiges UTF-8 ist. Ist er kein gültiges UTF-8 und enthält keine für Binärdaten typischen Steuerzeichen, wird er als Latin-1 gelesen und gilt ebenfalls als Text. Die Dateiendung spielt keine Rolle. |
+| V-10 | Erkennt `ff` bei einer Textdatei die Sprache, zeigt die Vorschau den Inhalt mit Syntax-Highlighting. Text, Umbruch und Scrollen bleiben unverändert. |
+| V-11 | Die Sprache ergibt sich aus Dateiname oder Dateiendung, ersatzweise aus der ersten Zeile (z. B. `#!/bin/bash`). Ohne Treffer bleibt die Vorschau ohne Highlighting. |
+| V-12 | Farben: Schlüsselwörter blau, Zeichenketten grün, Zahlen und Konstanten magenta, Typen und Funktionsnamen cyan, Kommentare matt. Alles andere erscheint in der Textfarbe des Terminals. Der Hintergrund bleibt unverändert. |
+| V-13 | Das Highlighting reicht nur bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. Bei einer Datei mit 256 KB und normalen Zeilenlängen erscheint die erste Seite in höchstens 100 ms (Release-Build). |
+| V-14 | Ab der ersten Zeile mit mehr als 5.000 Zeichen entfällt das Highlighting für den Rest der Datei, damit z. B. minimiertes JavaScript die Bedienung nicht blockiert. |
+| V-15 | Schlägt das Highlighting fehl, erscheint der Text ohne Highlighting und ohne Meldung. |
 
 ## Metadaten
 
@@ -122,31 +128,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Syntax-Highlighting in der Vorschau
-
-- Status: Freigegeben (23.12.2026)
-- Ziel: Quellcode ist in der Vorschau schneller zu erfassen.
-
-Neue Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| V-10 | Erkennt `ff` bei einer Textdatei die Sprache, zeigt die Vorschau den Inhalt mit Syntax-Highlighting. Text, Umbruch und Scrollen bleiben unverändert. |
-| V-11 | Die Sprache ergibt sich aus Dateiname oder Dateiendung, ersatzweise aus der ersten Zeile (z. B. `#!/bin/bash`). Ohne Treffer bleibt die Vorschau ohne Highlighting. |
-| V-12 | Farben: Schlüsselwörter blau, Zeichenketten grün, Zahlen und Konstanten magenta, Typen und Funktionsnamen cyan, Kommentare matt. Alles andere erscheint in der Textfarbe des Terminals. Der Hintergrund bleibt unverändert. |
-| V-13 | Das Highlighting reicht nur bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. Bei einer Datei mit 256 KB und normalen Zeilenlängen erscheint die erste Seite in höchstens 100 ms (Release-Build). |
-| V-14 | Ab der ersten Zeile mit mehr als 5.000 Zeichen entfällt das Highlighting für den Rest der Datei, damit z. B. minimiertes JavaScript die Bedienung nicht blockiert. |
-| V-15 | Schlägt das Highlighting fehl, erscheint der Text ohne Highlighting und ohne Meldung. |
-
-Geänderte Anforderungen:
-
-- R-1: Ergänzt um `syntect` für das Highlighting und `two-face` für die Sprachdefinitionen. Die Definitionen sind in `ff` eingebettet.
-- O-5: Neben den Standardfarben für Text und Hintergrund sind für das Highlighting die ANSI-Farben des Terminals erlaubt. Feste Farbwerte bleiben ausgeschlossen.
-
-Entscheidungen:
-
-- Highlighting erhalten alle erkannten Formate, auch Markdown, JSON und TOML.
-- Die Grenzwerte in V-13 und V-14 werden bei der Umsetzung gemessen.
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

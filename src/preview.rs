@@ -9,6 +9,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::archive::{ArchiveItem, is_zip, read_zip};
 use crate::entry::{Entry, EntryKind, read_directory, sanitize};
+use crate::highlight::{Highlighter, Segment, Token};
 
 /// Größere Dateien werden nur bis zu dieser Grenze geladen.
 pub const MAX_BYTES: usize = 256 * 1024;
@@ -19,6 +20,8 @@ pub enum Preview {
     Text {
         content: String,
         truncated: bool,
+        /// Fehlt, wenn die Sprache nicht erkannt ist.
+        highlighter: Option<Highlighter>,
     },
     Directory(Vec<Entry>),
     Archive(Vec<ArchiveItem>),
@@ -40,6 +43,17 @@ pub enum RowStyle {
 pub struct Row {
     pub text: String,
     pub style: RowStyle,
+    /// Farbige Abschnitte. Leer, solange das Highlighting die Zeile nicht erreicht hat.
+    pub segments: Vec<Segment>,
+}
+
+/// Wie weit die umgebrochenen Zeilen bereits farbig sind.
+#[derive(Debug, Default)]
+pub struct Progress {
+    line: usize,
+    /// Beginn der nächsten Textzeile in Byte.
+    offset: usize,
+    row: usize,
 }
 
 impl Preview {
@@ -84,6 +98,7 @@ impl Preview {
                         (_, true) => RowStyle::Directory,
                         _ => RowStyle::Text,
                     },
+                    segments: Vec::new(),
                 })
                 .collect(),
             Preview::Archive(items) if items.is_empty() => {
@@ -100,7 +115,9 @@ impl Preview {
                     wrapped(&format!("{size:>10}  {}", item.path), width, style)
                 })
                 .collect(),
-            Preview::Text { content, truncated } => {
+            Preview::Text {
+                content, truncated, ..
+            } => {
                 let mut rows: Vec<Row> = content
                     .lines()
                     .flat_map(|line| wrapped(line, width, RowStyle::Text))
@@ -111,6 +128,39 @@ impl Preview {
                 }
                 rows
             }
+        }
+    }
+
+    /// Färbt die von `rows(width)` gelieferten Zeilen bis `until` ein und merkt sich den Stand.
+    pub fn highlight(
+        &mut self,
+        rows: &mut [Row],
+        progress: &mut Progress,
+        width: usize,
+        until: usize,
+    ) {
+        let Preview::Text {
+            content,
+            highlighter: Some(highlighter),
+            ..
+        } = self
+        else {
+            return;
+        };
+        while progress.row < until {
+            let rest = &content[progress.offset..];
+            let Some(line) = rest.lines().next() else {
+                return;
+            };
+            let Some(segments) = highlighter.line(progress.line, line) else {
+                return;
+            };
+            for row in wrapped_segments(line, width, RowStyle::Text, segments) {
+                rows[progress.row] = row;
+                progress.row += 1;
+            }
+            progress.line += 1;
+            progress.offset += rest.find('\n').map_or(rest.len(), |end| end + 1);
         }
     }
 }
@@ -128,8 +178,13 @@ fn load_file(entry: &Entry) -> io::Result<Preview> {
         Some(content) if content.is_empty() => Preview::Text {
             content: "[Leere Datei]".into(),
             truncated: false,
+            highlighter: None,
         },
-        Some(content) => Preview::Text { content, truncated },
+        Some(content) => Preview::Text {
+            highlighter: Highlighter::new(&entry.path, &content),
+            content,
+            truncated,
+        },
         None => {
             let kind = match entry.path.extension() {
                 Some(ext) => format!("{}-Datei", sanitize(&ext.to_string_lossy()).to_uppercase()),
@@ -159,11 +214,29 @@ fn decode_text(bytes: &[u8], truncated: bool) -> Option<String> {
 
 /// Bricht eine Zeile nach Anzeigebreite um und ersetzt Tabs durch Leerzeichen.
 fn wrapped(line: &str, width: usize, style: RowStyle) -> impl Iterator<Item = Row> + use<> {
+    wrapped_segments(line, width, style, &[])
+}
+
+/// Wie `wrapped`, überträgt zusätzlich die Abschnitte der Zeile auf die umgebrochenen Zeilen.
+fn wrapped_segments(
+    line: &str,
+    width: usize,
+    style: RowStyle,
+    segments: &[Segment],
+) -> impl Iterator<Item = Row> + use<> {
     let width = width.max(2);
-    let mut rows = vec![String::new()];
+    let new_row = || Row {
+        text: String::new(),
+        style,
+        segments: Vec::new(),
+    };
+    let mut rows = vec![new_row()];
+    let mut remaining = segments.iter().peekable();
     let mut column = 0;
     let mut line_column = 0;
-    for c in line.chars() {
+    for (position, c) in line.char_indices() {
+        while remaining.next_if(|(end, _)| *end <= position).is_some() {}
+        let token = remaining.peek().map(|(_, token)| *token);
         let (c, count) = match c {
             '\t' => (' ', TAB_WIDTH - line_column % TAB_WIDTH),
             c if c.is_control() => ('·', 1),
@@ -172,15 +245,27 @@ fn wrapped(line: &str, width: usize, style: RowStyle) -> impl Iterator<Item = Ro
         let char_width = c.width().unwrap_or(0);
         for _ in 0..count {
             if column + char_width > width {
-                rows.push(String::new());
+                rows.push(new_row());
                 column = 0;
             }
-            rows.last_mut().unwrap().push(c);
+            let row = rows.last_mut().unwrap();
+            row.text.push(c);
+            if let Some(token) = token {
+                extend_segments(&mut row.segments, row.text.len(), token);
+            }
             column += char_width;
             line_column += char_width;
         }
     }
-    rows.into_iter().map(move |text| Row { text, style })
+    rows.into_iter()
+}
+
+/// Verlängert den letzten Abschnitt bis `end` oder beginnt bei anderer Art einen neuen.
+fn extend_segments(segments: &mut Vec<Segment>, end: usize, token: Option<Token>) {
+    match segments.last_mut() {
+        Some(last) if last.1 == token => last.0 = end,
+        _ => segments.push((end, token)),
+    }
 }
 
 pub fn format_size(bytes: u64) -> String {
@@ -226,6 +311,79 @@ mod tests {
         assert_eq!(texts("日本語", 5), ["日本", "語"]);
         assert_eq!(texts("a\tb", 10), ["a   b"]);
         assert_eq!(texts("", 10), [""]);
+    }
+
+    #[test]
+    fn highlighting_keeps_text_and_wrapping() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a.rs");
+        let code = "\tlet text = \"日本語 Grüße\"; // Ende\r\n\nfn main() {}\n".repeat(20);
+        fs::write(&path, code).unwrap();
+        let mut preview = load(path);
+        for width in [7, 80] {
+            let plain = preview.rows(width);
+            let mut rows = preview.rows(width);
+            let mut progress = Progress::default();
+            preview.highlight(&mut rows, &mut progress, width, 5);
+            assert!(rows[0].segments.iter().any(|(_, token)| token.is_some()));
+            assert!(rows.last().unwrap().segments.is_empty());
+            preview.highlight(&mut rows, &mut progress, width, usize::MAX);
+            assert!(!rows.last().unwrap().segments.is_empty());
+            assert_eq!(progress.row, rows.len());
+            for (row, plain) in rows.iter().zip(&plain) {
+                assert_eq!(row.text, plain.text);
+                assert_eq!(
+                    row.segments.last().map_or(0, |(end, _)| *end),
+                    row.text.len()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn empty_file_notice_is_not_highlighted() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a.toml");
+        fs::write(&path, "").unwrap();
+        assert!(matches!(
+            load(path),
+            Preview::Text {
+                highlighter: None,
+                ..
+            }
+        ));
+    }
+
+    /// Messung für V-13, nur im Release-Build aussagekräftig:
+    /// `cargo test --release -- --ignored --nocapture --test-threads=1`
+    #[test]
+    #[ignore]
+    fn measures_highlighting() {
+        use std::time::Instant;
+        let root = tempfile::tempdir().unwrap();
+        let source = include_str!("preview.rs");
+        let code = source.repeat(MAX_BYTES / source.len() + 1);
+        // Zeilen knapp unter der Grenze aus V-14.
+        let long_line = "a=f(1,\"x\");".repeat(450) + "\n";
+        let long_lines = long_line.repeat(MAX_BYTES / long_line.len());
+        for (name, code) in [
+            ("ohne_endung", &code),
+            ("a.rs", &code),
+            ("b.rs", &code),
+            ("lange_zeilen.js", &long_lines),
+        ] {
+            let path = root.path().join(name);
+            fs::write(&path, code).unwrap();
+            let start = Instant::now();
+            let mut preview = load(path);
+            let mut rows = preview.rows(100);
+            let mut progress = Progress::default();
+            preview.highlight(&mut rows, &mut progress, 100, 60);
+            println!("{name}: erste Seite {:?}", start.elapsed());
+            let start = Instant::now();
+            preview.highlight(&mut rows, &mut progress, 100, usize::MAX);
+            println!("{name}: Rest {:?}", start.elapsed());
+        }
     }
 
     fn load(path: std::path::PathBuf) -> Preview {
