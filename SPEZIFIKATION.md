@@ -200,7 +200,35 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Vollbild-Vorschau für Textdateien
+
+- Status: Entwurf
+- Ziel: Textdateien ohne Editor in voller Breite und ohne Umbruch lesen.
+- Zielversion: 0.3.0
+- Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| T-1 | Die Leertaste zeigt eine Textdatei im gesamten Terminalfenster, beginnend am Textanfang. Die unterste Zeile bleibt für Dateiname, Position und Tasten reserviert. SVG-Dateien erscheinen weiterhin als Bild (G-12). |
+| T-2 | Zeilen werden nicht umgebrochen. Was rechts über das Fenster hinausgeht, wird abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
+| T-3 | Das Syntax-Highlighting entspricht der Vorschau (V-10 bis V-12, V-14 und V-15). Es reicht bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. |
+| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um eine Spalte. Einen Cursor gibt es nicht. |
+| T-5 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) scrollt um eine Seite mit einer Zeile Überlappung. |
+| T-6 | Pos1 (MacBook: fn+Pfeil links) springt zum Textanfang, Ende (MacBook: fn+Pfeil rechts) zum Textende. Beide setzen die seitliche Position auf die erste Spalte zurück. |
+| T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
+| T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
+| T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
+| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben keine Wirkung. |
+| T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. |
+| T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
+
+- Geänderte Anforderungen:
+  - B-14: Die Leertaste gilt auch für Textdateien.
+  - G-3: "Bei anderen Einträgen" schließt Textdateien nicht mehr ein.
+  - G-11: Der Hinweis "Leertaste: Vollbild-Vorschau" steht bei allen Textdateien im Rahmen, nicht nur bei SVG-Dateien.
+- Offene Fragen:
+  - Seitliche Schrittweite: 1 Spalte (Entwurf) oder 4 Spalten, die bei langen Zeilen schneller sind?
+  - Ladegrenze: 256 KB wie in der Vorschau (Entwurf) oder die ganze Datei? Ohne Grenze kann der Sprung ans Textende großer Dateien die Bedienung spürbar blockieren, weil das Highlighting die Datei bis dorthin durchlaufen muss.
 
 Vorlage für neue Einträge:
 
