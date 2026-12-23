@@ -124,7 +124,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Syntax-Highlighting in der Vorschau
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: Quellcode ist in der Vorschau schneller zu erfassen.
 
 Neue Anforderungen:
@@ -143,10 +143,10 @@ Geänderte Anforderungen:
 - R-1: Ergänzt um `syntect` für das Highlighting und `two-face` für die Sprachdefinitionen. Die Definitionen sind in `ff` eingebettet.
 - O-5: Neben den Standardfarben für Text und Hintergrund sind für das Highlighting die ANSI-Farben des Terminals erlaubt. Feste Farbwerte bleiben ausgeschlossen.
 
-Offene Fragen:
+Entscheidungen:
 
-1. Welche Dateien erhalten Highlighting: (a) alle erkannten Formate, auch Markdown, JSON und TOML (Empfehlung), oder (b) nur Programmiersprachen? V-10 und V-11 gehen von (a) aus.
-2. Sind die Grenzwerte in V-13 (100 ms) und V-14 (5.000 Zeichen) passend? Es sind Vorschläge, noch keine Messwerte.
+- Highlighting erhalten alle erkannten Formate, auch Markdown, JSON und TOML.
+- Die Grenzwerte in V-13 und V-14 werden bei der Umsetzung gemessen.
 
 Vorlage für neue Einträge:
 
