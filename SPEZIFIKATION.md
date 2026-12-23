@@ -180,7 +180,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Editor über `$EDITOR` wählen
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: Textdateien öffnen sich im bevorzugten Editor.
 
 Neue Anforderungen:
