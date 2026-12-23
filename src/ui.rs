@@ -150,7 +150,8 @@ fn preview_line(row: &Row) -> Line<'static> {
 
 fn token_style(token: Token) -> Style {
     match token {
-        Token::Keyword => Style::new().blue(),
+        // Das normale Blau ist auf schwarzem Hintergrund kaum lesbar.
+        Token::Keyword => Style::new().light_blue(),
         Token::String => Style::new().green(),
         Token::Constant => Style::new().magenta(),
         Token::Name => Style::new().cyan(),

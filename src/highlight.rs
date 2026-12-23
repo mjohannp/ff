@@ -14,13 +14,19 @@ pub enum Token {
     Keyword,
     String,
     Constant,
-    /// Typen und Funktionsnamen.
+    /// Typen, Funktionsnamen, Überschriften, Schlüssel und Tags.
     Name,
     Comment,
 }
 
 /// Abschnitt einer Zeile: Endposition in Byte und Art, `None` für normalen Text.
 pub type Segment = (usize, Option<Token>);
+
+/// Schlüssel, auch wenn sie als Zeichenkette geschrieben sind.
+static KEYS: LazyLock<[Scope; 2]> = LazyLock::new(|| {
+    ["meta.tag.key.toml", "meta.mapping.key.json"]
+        .map(|scope| Scope::new(scope).expect("gültiger Scope"))
+});
 
 /// Die erste passende Regel gilt, daher stehen Ausnahmen vor dem allgemeinen Fall.
 static RULES: LazyLock<Vec<(Scope, Option<Token>)>> = LazyLock::new(|| {
@@ -30,6 +36,7 @@ static RULES: LazyLock<Vec<(Scope, Option<Token>)>> = LazyLock::new(|| {
         ("comment", Some(Token::Comment)),
         ("string", Some(Token::String)),
         ("constant", Some(Token::Constant)),
+        ("keyword.name.ini", Some(Token::Name)),
         ("keyword.operator.word", Some(Token::Keyword)),
         ("keyword.operator", None),
         ("keyword", Some(Token::Keyword)),
@@ -43,6 +50,12 @@ static RULES: LazyLock<Vec<(Scope, Option<Token>)>> = LazyLock::new(|| {
         ("entity.name.trait", Some(Token::Name)),
         ("entity.name.interface", Some(Token::Name)),
         ("entity.name.impl", Some(Token::Name)),
+        ("entity.name.tag", Some(Token::Name)),
+        ("entity.name.table", Some(Token::Name)),
+        // Bei unterstrichenen Überschriften ist nur die Linie gekennzeichnet, nicht der Text.
+        ("markup.heading.1.setext", None),
+        ("markup.heading.2.setext", None),
+        ("markup.heading", Some(Token::Name)),
         ("entity.other.inherited-class", Some(Token::Name)),
         ("support.type.property-name", None),
         ("support.type", Some(Token::Name)),
@@ -132,10 +145,16 @@ fn find_syntax(path: &Path, content: &str) -> Option<&'static SyntaxReference> {
         .filter(|syntax| syntax.name != "Plain Text")
 }
 
-/// Der innerste Scope mit passender Regel bestimmt die Art.
+/// Der innerste Scope mit passender Regel bestimmt die Art, Schlüssel haben Vorrang.
 fn token(stack: &ScopeStack) -> Option<Token> {
-    stack
-        .as_slice()
+    let scopes = stack.as_slice();
+    if scopes
+        .iter()
+        .any(|scope| KEYS.iter().any(|key| key.is_prefix_of(*scope)))
+    {
+        return Some(Token::Name);
+    }
+    scopes
         .iter()
         .rev()
         .find_map(|scope| {
@@ -174,6 +193,24 @@ mod tests {
         assert_eq!(of("="), None);
         assert_eq!(of("b */"), Some(Token::Comment));
         assert_eq!(of("Punkt"), Some(Token::Name));
+    }
+
+    #[test]
+    fn recognizes_headings_keys_and_tags() {
+        let name = Some(Token::Name);
+        assert_eq!(token_of("a.md", "# Titel **fett**\nText", "fett"), name);
+        assert_eq!(token_of("a.md", "# Titel\nText", "Text"), None);
+        assert_eq!(token_of("a.md", "Titel\n===", "==="), None);
+        assert_eq!(token_of("a.toml", "[paket]\n", "paket"), name);
+        assert_eq!(token_of("a.toml", "name = \"ff\"", "name"), name);
+        assert_eq!(token_of("a.toml", "\"name\" = \"ff\"", "name"), name);
+        assert_eq!(token_of("a.yaml", "name: ff", "name"), name);
+        assert_eq!(token_of("a.ini", "name=ff", "name"), name);
+        let json = "{\"name\": \"ff\"}";
+        assert_eq!(token_of("a.json", json, "name"), name);
+        assert_eq!(token_of("a.json", json, "ff"), Some(Token::String));
+        assert_eq!(token_of("a.html", "<div>Text</div>", "div"), name);
+        assert_eq!(token_of("a.html", "<div>Text</div>", "Text"), None);
     }
 
     #[test]
