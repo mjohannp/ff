@@ -181,7 +181,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Vollbild-Vorschau für SVG
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: SVG-Dateien lassen sich als Bild ansehen und weiterhin als Text bearbeiten.
 
 Neue Anforderungen:
