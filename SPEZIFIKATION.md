@@ -164,7 +164,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Vollbild-Vorschau für Bilder
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: Bilder lassen sich ansehen, ohne `ff` zu verlassen.
 
 Neue Anforderungen:
@@ -191,9 +191,7 @@ Geänderte Anforderungen:
 - Glossar: Neuer Begriff "Bilddatei". "Binärdatei" schließt Bilddateien aus.
 - Bekannte Grenzen: HEIC, SVG und PDF werden nicht als Bild angezeigt.
 
-Offene Fragen:
-
-1. Anzeige im Terminal (wie in G-3) oder in einem eigenen Fenster über die macOS-Übersicht (Quick Look)?
+Entscheidung: Das Bild erscheint im Terminal (G-3), nicht über Quick Look.
 
 Vorlage für neue Einträge:
 
