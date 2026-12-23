@@ -12,7 +12,16 @@ use crate::{
     details::{self, Details},
     entry::{Entry, read_directory},
     preview::{Preview, Progress, Row},
+    search::Query,
 };
+
+/// Laufende Sucheingabe.
+pub struct Search {
+    pub text: String,
+    pub found: bool,
+    /// Auswahl vor der Suche.
+    origin: usize,
+}
 
 pub struct Browser {
     pub directory: PathBuf,
@@ -23,6 +32,9 @@ pub struct Browser {
     pub details: Option<Details>,
     /// Löschvorgang, der auf Bestätigung wartet.
     pub deletion: Option<Deletion>,
+    pub search: Option<Search>,
+    /// Zuletzt bestätigter Suchtext, gilt nur im aktuellen Verzeichnis.
+    search_text: String,
     /// Im Testlauf wird nichts gelöscht.
     pub dry_run: bool,
     preview: Option<Preview>,
@@ -43,6 +55,8 @@ impl Browser {
             scroll: 0,
             details: None,
             deletion: None,
+            search: None,
+            search_text: String::new(),
             dry_run,
             preview: None,
             rows: Vec::new(),
@@ -105,6 +119,72 @@ impl Browser {
         *self.list.offset_mut() = offset;
         if self.selected().map(|e| &e.path) == path.as_ref() {
             self.scroll = scroll;
+        }
+    }
+
+    pub fn start_search(&mut self) {
+        self.search = Some(Search {
+            text: String::new(),
+            found: true,
+            origin: self.list.selected().unwrap_or(0),
+        });
+    }
+
+    /// Ändert den Suchtext und springt zum ersten Treffer, ohne Treffer zurück zum Ausgangspunkt.
+    pub fn edit_search(&mut self, edit: impl FnOnce(&mut String)) {
+        let Some(search) = &mut self.search else {
+            return;
+        };
+        edit(&mut search.text);
+        let origin = search.origin;
+        let target = if search.text.is_empty() {
+            search.found = true;
+            None
+        } else {
+            let query = Query::new(&search.text);
+            let target = self.entries.iter().position(|entry| query.matches(entry));
+            search.found = target.is_some();
+            target
+        };
+        self.jump_to(target.unwrap_or(origin));
+    }
+
+    pub fn accept_search(&mut self) {
+        if let Some(search) = self.search.take()
+            && !search.text.is_empty()
+        {
+            self.search_text = search.text;
+        }
+    }
+
+    pub fn cancel_search(&mut self) {
+        if let Some(search) = self.search.take() {
+            self.jump_to(search.origin);
+        }
+    }
+
+    /// Springt zum nächsten Treffer unterhalb der Auswahl, nach dem letzten wieder zum ersten.
+    pub fn next_match(&mut self) {
+        if self.search_text.is_empty() {
+            self.message = Some("Kein Suchtext, Suche mit / beginnen".into());
+            return;
+        }
+        let query = Query::new(&self.search_text);
+        let start = self.list.selected().map_or(0, |index| index + 1);
+        let count = self.entries.len();
+        let target = (start..count)
+            .chain(0..start.min(count))
+            .find(|&index| query.matches(&self.entries[index]));
+        match target {
+            Some(index) => self.jump_to(index),
+            None => self.message = Some(format!("Kein Treffer für \"{}\"", self.search_text)),
+        }
+    }
+
+    /// Lädt die Vorschau nur neu, wenn sich die Auswahl ändert.
+    fn jump_to(&mut self, index: usize) {
+        if self.list.selected() != Some(index) {
+            self.select(index);
         }
     }
 
@@ -212,6 +292,9 @@ impl Browser {
                 let index = select
                     .and_then(|path| entries.iter().position(|e| e.path == path))
                     .unwrap_or_else(|| first_index(&entries));
+                if self.directory != directory {
+                    self.search_text.clear();
+                }
                 self.directory = directory;
                 self.entries = entries;
                 self.list = ListState::default();
@@ -382,6 +465,57 @@ mod tests {
         assert!(root.path().join("Alpha/neu").exists());
         let message = browser.message.unwrap();
         assert!(message.starts_with("Abbruch nach 0 gelöschten Einträgen: Alpha: "));
+    }
+
+    fn type_search(browser: &mut Browser, text: &str) {
+        browser.start_search();
+        for c in text.chars() {
+            browser.edit_search(|text| text.push(c));
+        }
+    }
+
+    #[test]
+    fn search_jumps_while_typing_and_continues_with_next() {
+        let (_root, mut browser) = sample();
+        browser.move_selection(5);
+        assert_eq!(name(&browser), "b.txt");
+        type_search(&mut browser, "A");
+        assert_eq!(name(&browser), "Alpha");
+        browser.accept_search();
+        browser.next_match();
+        assert_eq!(name(&browser), "A.bin");
+        browser.next_match();
+        assert_eq!(name(&browser), "Alpha");
+    }
+
+    #[test]
+    fn search_without_match_or_cancelled_returns_to_origin() {
+        let (_root, mut browser) = sample();
+        browser.move_selection(1);
+        type_search(&mut browser, "bx");
+        assert!(!browser.search.as_ref().unwrap().found);
+        assert_eq!(name(&browser), "zoo");
+        browser.edit_search(|text| {
+            text.pop();
+        });
+        assert_eq!(name(&browser), "A.bin");
+        browser.cancel_search();
+        assert_eq!(name(&browser), "zoo");
+        browser.next_match();
+        assert!(browser.message.is_some());
+    }
+
+    #[test]
+    fn search_text_survives_reload_but_not_directory_change() {
+        let (_root, mut browser) = sample();
+        type_search(&mut browser, "b.");
+        browser.accept_search();
+        type_search(&mut browser, "zoo");
+        browser.cancel_search();
+        browser.reload();
+        assert_eq!(browser.search_text, "b.");
+        browser.go_up();
+        assert_eq!(browser.search_text, "");
     }
 
     #[test]

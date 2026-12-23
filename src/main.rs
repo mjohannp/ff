@@ -5,6 +5,7 @@ mod details;
 mod entry;
 mod highlight;
 mod preview;
+mod search;
 mod ui;
 
 use std::{
@@ -72,12 +73,28 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
             }
             continue;
         }
+        if browser.search.is_some() {
+            match key.code {
+                KeyCode::Enter => browser.accept_search(),
+                KeyCode::Esc => browser.cancel_search(),
+                KeyCode::Backspace => browser.edit_search(|text| {
+                    text.pop();
+                }),
+                KeyCode::Char(c) if !ctrl && !key.modifiers.contains(KeyModifiers::ALT) => {
+                    browser.edit_search(|text| text.push(c));
+                }
+                _ => {}
+            }
+            continue;
+        }
         browser.message = None;
         if !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
             browser.close_dry_run_list();
         }
         match key.code {
             KeyCode::Char('q') => return Ok(()),
+            KeyCode::Char('/') => browser.start_search(),
+            KeyCode::Char('n') if !ctrl => browser.next_match(),
             KeyCode::Char('x') if !ctrl => browser.request_deletion(),
             KeyCode::Up => browser.move_selection(-1),
             KeyCode::Down => browser.move_selection(1),

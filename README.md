@@ -20,6 +20,8 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Enter | In das Verzeichnis wechseln oder Textdatei in `vi` öffnen |
 | Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
+| / | Eintrag suchen: springt beim Tippen zum ersten Treffer, Enter behält ihn, Esc bricht ab |
+| n | Zum nächsten Treffer springen |
 | x | Auswahl nach Rückfrage endgültig löschen (Enter löscht, Esc bricht ab) |
 | q, Ctrl+C | Beenden |
 

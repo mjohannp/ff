@@ -60,6 +60,8 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | B-5 | Esc oder Enter auf `..` | Wechselt in das übergeordnete Verzeichnis und wählt dort das verlassene Verzeichnis aus. In `/` hat Esc keine Wirkung. |
 | B-6 | Bild auf/ab | Scrollt die Vorschau um eine Seite mit einer Zeile Überlappung, höchstens bis zum Anfang oder Ende. |
 | B-7 | q, Ctrl+C | Beendet `ff`. |
+| B-12 | / | Öffnet die Sucheingabe (siehe [Suchen](#suchen)). |
+| B-13 | n | Springt zum nächsten Treffer. |
 | B-11 | x | Löscht die Auswahl nach Rückfrage (siehe [Löschen](#löschen)). |
 
 | Kennung | Anforderung |
@@ -67,6 +69,20 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | B-8 | `ff` startet im Verzeichnis, in dem es aufgerufen wird. |
 | B-9 | Beim Start und beim Wechsel in ein Verzeichnis ist der erste Eintrag nach `..` ausgewählt. Ist das Verzeichnis leer, ist es `..`. |
 | B-10 | Lässt sich ein Verzeichnis nicht lesen, bleibt `ff` im aktuellen Verzeichnis und meldet Pfad und Fehler. |
+
+## Suchen
+
+| Kennung | Anforderung |
+|---|---|
+| S-1 | Die Taste / öffnet die Sucheingabe. Sie ersetzt die Tastenhilfe und zeigt "/" und den bisher eingegebenen Suchtext. |
+| S-2 | Schon während der Eingabe springt die Auswahl zum ersten Treffer von oben. Beispiel: "/Dow" springt zu "Downloads". |
+| S-3 | Ein Eintrag ist ein Treffer, wenn sein Name den Suchtext an beliebiger Stelle enthält. Groß- und Kleinschreibung spielt keine Rolle. Umlaute werden unabhängig von ihrer Speicherform gefunden, da macOS sie teils in zwei Zeichen zerlegt. `..` ist nie ein Treffer. |
+| S-4 | Gesucht wird nur im aktuellen Verzeichnis, nicht in Unterverzeichnissen und nicht in Dateiinhalten. |
+| S-5 | Enter beendet die Eingabe und behält die Auswahl, ohne den Eintrag zu öffnen. Esc bricht ab und stellt die Auswahl von vor der Suche wieder her. Die Rücktaste löscht das letzte Zeichen. Ctrl+C beendet `ff`. |
+| S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, x und /. Alle übrigen Tasten haben keine Wirkung. |
+| S-7 | Gibt es keinen Treffer oder ist der Suchtext leer, steht die Auswahl dort, wo sie vor der Suche stand. Ohne Treffer zeigt die Eingabezeile zusätzlich "Kein Treffer". |
+| S-8 | Nach der Eingabe springt n zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
+| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche, zum Verzeichniswechsel oder zum Beenden erhalten. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es keinen, zeigt n eine Meldung. |
 
 ## Vorschau
 
@@ -138,7 +154,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen eine spätere Umsetzung.
 
 - Kopieren, Verschieben, Umbenennen und Anlegen von Einträgen gibt es nicht.
-- Suche, Filter und wählbare Sortierung gibt es nicht.
+- Suche in Unterverzeichnissen und Dateiinhalten, Filter und wählbare Sortierung gibt es nicht.
 - Der Editor ist fest auf `vi` eingestellt, `$EDITOR` wird nicht beachtet.
 - Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
 - Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
@@ -146,31 +162,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Einträge suchen
-
-- Status: Freigegeben (23.12.2026)
-- Ziel: In langen Verzeichnissen ist ein Eintrag mit wenigen Tasten erreichbar.
-
-Neue Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| S-1 | Die Taste / öffnet die Sucheingabe. Sie ersetzt die Tastenhilfe und zeigt "/" und den bisher eingegebenen Suchtext. |
-| S-2 | Schon während der Eingabe springt die Auswahl zum ersten Treffer von oben. Beispiel: "/Dow" springt zu "Downloads". |
-| S-3 | Ein Eintrag ist ein Treffer, wenn sein Name den Suchtext an beliebiger Stelle enthält. Groß- und Kleinschreibung spielt keine Rolle. Umlaute werden unabhängig von ihrer Speicherform gefunden, da macOS sie teils in zwei Zeichen zerlegt. `..` ist nie ein Treffer. |
-| S-4 | Gesucht wird nur im aktuellen Verzeichnis, nicht in Unterverzeichnissen und nicht in Dateiinhalten. |
-| S-5 | Enter beendet die Eingabe und behält die Auswahl, ohne den Eintrag zu öffnen. Esc bricht ab und stellt die Auswahl von vor der Suche wieder her. Die Rücktaste löscht das letzte Zeichen. Ctrl+C beendet `ff`. |
-| S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, x und /. Alle übrigen Tasten haben keine Wirkung. |
-| S-7 | Gibt es keinen Treffer oder ist der Suchtext leer, steht die Auswahl dort, wo sie vor der Suche stand. Ohne Treffer zeigt die Eingabezeile zusätzlich "Kein Treffer". |
-| S-8 | Nach der Eingabe springt n zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
-| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche, zum Verzeichniswechsel oder zum Beenden erhalten. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es keinen, zeigt n eine Meldung. |
-
-Geänderte Anforderungen:
-
-- O-2: Die Tastenhilfe enthält zusätzlich "/ Suchen". Damit sie in 80 Spalten passt, entfällt dort "↑↓ Auswahl".
-- Bekannte Grenzen: "Suche" wird ersetzt durch "Suche in Unterverzeichnissen und Dateiinhalten".
-
-Entscheidung: Der Suchtext darf an beliebiger Stelle im Namen stehen (S-3).
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 
