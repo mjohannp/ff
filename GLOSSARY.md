@@ -31,4 +31,4 @@ Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Date
 Eine ZIP-Datei. Die Vorschau listet ihren Inhalt auf, bearbeiten lässt sie sich nicht.
 
 **Binärdatei**:
-Jede Datei, die weder Textdatei noch Archiv ist. Die Vorschau zeigt nur einen Hinweis.
+Jede lesbare Datei, die weder Textdatei noch Archiv ist. Die Vorschau zeigt nur einen Hinweis. Nicht lesbare Dateien sind keine Binärdateien, ihr Typ lautet nur "Datei".
