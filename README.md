@@ -20,7 +20,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Enter | In das Verzeichnis wechseln oder Textdatei im Editor öffnen |
 | Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
-| Leertaste | Bilddatei im Vollbild anzeigen, Leertaste oder Esc schließt es |
+| Leertaste | Bilddatei oder SVG-Datei im Vollbild anzeigen, Leertaste oder Esc schließt es |
 | / | Eintrag suchen: springt beim Tippen zum ersten Treffer, Enter behält ihn, Esc bricht ab |
 | n | Zum nächsten Treffer springen |
 | x | Auswahl nach Rückfrage endgültig löschen (Enter löscht, Esc bricht ab) |
@@ -32,7 +32,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 - Bei Textdateien in einer erkannten Sprache zeigt die Vorschau Syntax-Highlighting in den Farben des Terminals.
 - Die Metadaten zeigen Typ, Größe (bei Verzeichnissen die Anzahl der Einträge), Änderungsdatum und Rechte. In Fenstern mit weniger als 15 Zeilen entfallen sie.
 - Bei ZIP-Dateien (Endung `.zip`) listet die Vorschau den Inhalt mit entpackter Größe auf.
-- Bilder (PNG, JPEG, GIF, WebP, BMP, TIFF) erscheinen im Vollbild. Volle Qualität erfordert ein Terminal mit Bildprotokoll, zum Beispiel iTerm2, Kitty oder Ghostty. Sonst besteht das Bild aus groben Farbblöcken.
+- Bilder (PNG, JPEG, GIF, WebP, BMP, TIFF, SVG) erscheinen im Vollbild. Volle Qualität erfordert ein Terminal mit Bildprotokoll, zum Beispiel iTerm2, Kitty oder Ghostty. Sonst besteht das Bild aus groben Farbblöcken.
 - Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.
 - Verzeichnisse werden mit ihrem gesamten Inhalt gelöscht, bei Links nur der Link. Einen Papierkorb gibt es nicht.
 - `ff --dry-run` startet einen Testlauf: Statt zu löschen, zeigt die Vorschau, welche Pfade gelöscht würden.

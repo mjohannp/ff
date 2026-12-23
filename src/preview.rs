@@ -14,6 +14,7 @@ use crate::picture;
 
 /// Größere Dateien werden nur bis zu dieser Grenze geladen.
 pub const MAX_BYTES: usize = 256 * 1024;
+pub const PICTURE_HINT: &str = "Leertaste: Vollbild-Vorschau";
 const TAB_WIDTH: usize = 4;
 
 #[derive(Debug)]
@@ -91,7 +92,7 @@ impl Preview {
             Preview::Notice(text) | Preview::Binary(text) => {
                 wrapped(text, width, RowStyle::Notice).collect()
             }
-            Preview::Picture(text) => [text, "", "Leertaste: Vollbild-Vorschau"]
+            Preview::Picture(text) => [text, "", PICTURE_HINT]
                 .into_iter()
                 .flat_map(|line| wrapped(line, width, RowStyle::Notice))
                 .collect(),

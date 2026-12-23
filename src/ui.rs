@@ -18,7 +18,7 @@ use crate::{
     details::ROW_COUNT,
     entry::sanitize,
     highlight::Token,
-    preview::{Row, RowStyle},
+    preview::{PICTURE_HINT, Row, RowStyle},
 };
 
 /// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
@@ -178,6 +178,9 @@ fn draw_preview(frame: &mut Frame, browser: &mut Browser, area: Rect) {
         .map(preview_line)
         .collect();
 
+    if browser.is_svg_selected() {
+        block = block.title_bottom(format!(" {PICTURE_HINT} "));
+    }
     if total > height {
         let percent = (scroll + height) * 100 / total;
         block = block.title_bottom(Line::from(format!(" {percent} % ")).right_aligned());

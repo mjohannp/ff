@@ -11,6 +11,7 @@ use crate::{
     delete::{Deletion, Failure},
     details::{self, Details},
     entry::{Entry, read_directory},
+    picture::is_svg,
     preview::{Preview, Progress, Row},
     search::Query,
 };
@@ -103,11 +104,16 @@ impl Browser {
         }
     }
 
-    /// Pfad der Auswahl, wenn sie eine Bilddatei ist.
+    /// Pfad der Auswahl, wenn sie sich im Vollbild anzeigen lässt.
     pub fn selected_picture(&self) -> Option<PathBuf> {
-        matches!(self.preview, Some(Preview::Picture(_)))
+        (matches!(self.preview, Some(Preview::Picture(_))) || self.is_svg_selected())
             .then(|| self.selected().map(|entry| entry.path.clone()))
             .flatten()
+    }
+
+    pub fn is_svg_selected(&self) -> bool {
+        self.preview.as_ref().is_some_and(Preview::is_text)
+            && self.selected().is_some_and(|entry| is_svg(&entry.path))
     }
 
     pub fn go_up(&mut self) {
@@ -523,6 +529,20 @@ mod tests {
         assert_eq!(browser.search_text, "b.");
         browser.go_up();
         assert_eq!(browser.search_text, "");
+    }
+
+    #[test]
+    fn svg_is_text_and_picture() {
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join("a.svg"), "<svg/>").unwrap();
+        fs::write(root.path().join("b.txt"), "<svg/>").unwrap();
+        let mut browser = Browser::new(root.path().to_path_buf(), false).unwrap();
+        let path = root.path().join("a.svg");
+        assert_eq!(browser.selected_picture(), Some(path.clone()));
+        assert_eq!(browser.open_selected(), Some(path));
+        assert_eq!(browser.details.as_ref().unwrap()[0].1, "SVG-Datei");
+        browser.move_selection(1);
+        assert_eq!(browser.selected_picture(), None);
     }
 
     #[test]

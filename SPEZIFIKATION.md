@@ -21,7 +21,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 
 | Kennung | Anforderung |
 |---|---|
-| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Bilder liest `image`, `ratatui-image` zeigt sie an. Die Sprachdefinitionen sind in `ff` eingebettet. |
+| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Bilder liest `image`, `ratatui-image` zeigt sie an, `resvg` zeichnet SVG-Dateien. Die Sprachdefinitionen sind in `ff` eingebettet. |
 | R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
 | R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist. |
 | R-4 | Es gibt keine Konfigurationsdatei. Einziger Startparameter ist `--dry-run` (siehe [Löschen](#löschen)). Bei jedem anderen Parameter startet `ff` nicht, sondern gibt eine Fehlermeldung aus, damit ein Tippfehler nicht unbemerkt zum echten Löschen führt. |
@@ -62,7 +62,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | B-7 | q, Ctrl+C | Beendet `ff`. |
 | B-12 | / | Öffnet die Sucheingabe (siehe [Suchen](#suchen)). |
 | B-13 | n | Springt zum nächsten Treffer. |
-| B-14 | Leertaste | Zeigt eine Bilddatei im Vollbild (siehe [Bilder](#bilder)). |
+| B-14 | Leertaste | Zeigt eine Bilddatei oder SVG-Datei im Vollbild (siehe [Bilder](#bilder)). |
 | B-11 | x | Löscht die Auswahl nach Rückfrage (siehe [Löschen](#löschen)). |
 
 | Kennung | Anforderung |
@@ -115,18 +115,24 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. Sind die Kopfdaten beschädigt, gilt sie als Binärdatei. |
 | G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
 | G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
-| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Es wird so skaliert, dass es das Fenster in Breite oder Höhe ausfüllt, aber höchstens auf das Doppelte vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
+| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Es wird so skaliert, dass es das Fenster in Breite oder Höhe ausfüllt, aber höchstens auf das Doppelte vergrößert (Ausnahme: G-13). Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
 | G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
 | G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
 | G-7 | Unterstützt das Terminal ein Bildprotokoll (iTerm2, Kitty oder Sixel), erscheint das Bild in voller Qualität, sonst grob aus farbigen Halbblöcken. |
 | G-8 | Während des Ladens steht "Bild wird geladen" in der untersten Zeile. Solange ist die Bedienung blockiert. |
 | G-9 | Lässt sich das Bild nicht laden, kehrt `ff` zur normalen Ansicht zurück und zeigt eine Meldung mit dem Fehler. |
+| G-10 | Eine SVG-Datei ist eine Textdatei mit der Endung `.svg` (Groß- und Kleinschreibung egal). Die Vorschau zeigt weiterhin ihren Quelltext, Enter öffnet sie weiterhin im Editor. |
+| G-11 | Bei SVG-Dateien steht unten links im Rahmen der Vorschau der Hinweis "Leertaste: Vollbild-Vorschau". |
+| G-12 | Die Leertaste zeigt das gezeichnete Bild im Vollbild. G-3 und G-5 bis G-9 gelten unverändert. |
+| G-13 | Das Bild wird passend zum Fenster gezeichnet und füllt es immer in Breite oder Höhe aus. Es bleibt dabei scharf, auch nach einer Änderung der Fenstergröße. |
+| G-14 | Der Hintergrund des Bildes ist weiß, damit dunkle Zeichnungen ohne eigenen Hintergrund auf schwarzen Terminals sichtbar sind. |
+| G-15 | Text wird mit den installierten Schriften gezeichnet. Animationen und Skripte werden nicht ausgeführt, verknüpfte Dateien und Internetadressen nicht geladen. |
 
 ## Metadaten
 
 | Kennung | Zeile | Inhalt |
 |---|---|---|
-| M-1 | Typ | Verzeichnis, Textdatei, ZIP-Archiv, Bilddatei, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
+| M-1 | Typ | Verzeichnis, Textdatei, SVG-Datei, ZIP-Archiv, Bilddatei, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
 | M-2 | Größe | Größe in Byte, KB, MB, GB oder TB (Faktor 1024), ab KB mit einer Nachkommastelle und Dezimalkomma. |
 | M-3 | Inhalt | Ersetzt bei Verzeichnissen die Größe: Anzahl der direkt enthaltenen Einträge. |
 | M-4 | Geändert | Änderungsdatum in Ortszeit, Format `TT.MM.JJJJ HH:MM`. |
@@ -175,34 +181,11 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 - Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
 - Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
 - Von Archiven werden nur ZIP-Dateien unterstützt.
-- HEIC, SVG und PDF werden nicht als Bild angezeigt.
+- HEIC, PDF und komprimierte SVG-Dateien (`.svgz`) werden nicht als Bild angezeigt.
 
 ## Geplant
 
-### Vollbild-Vorschau für SVG
-
-- Status: Freigegeben (23.12.2026)
-- Ziel: SVG-Dateien lassen sich als Bild ansehen und weiterhin als Text bearbeiten.
-
-Neue Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| G-10 | Eine SVG-Datei ist eine Textdatei mit der Endung `.svg` (Groß- und Kleinschreibung egal). Die Vorschau zeigt weiterhin ihren Quelltext, Enter öffnet sie weiterhin im Editor. |
-| G-11 | Bei SVG-Dateien steht unten links im Rahmen der Vorschau der Hinweis "Leertaste: Vollbild-Vorschau". |
-| G-12 | Die Leertaste zeigt das gezeichnete Bild im Vollbild. G-3 und G-5 bis G-9 gelten unverändert. |
-| G-13 | Das Bild wird passend zum Fenster gezeichnet und füllt es immer in Breite oder Höhe aus. Es bleibt dabei scharf, auch nach einer Änderung der Fenstergröße. |
-| G-14 | Der Hintergrund des Bildes ist weiß, damit dunkle Zeichnungen ohne eigenen Hintergrund auf schwarzen Terminals sichtbar sind. |
-| G-15 | Text wird mit den installierten Schriften gezeichnet. Animationen und Skripte werden nicht ausgeführt, verknüpfte Dateien und Internetadressen nicht geladen. |
-
-Geänderte Anforderungen:
-
-- R-1: Ergänzt um `resvg` zum Zeichnen von SVG-Dateien.
-- G-4: Die Grenze der Vergrößerung auf das Doppelte gilt nicht für SVG-Dateien.
-- M-1: Neuer Typ "SVG-Datei".
-- B-14: Die Leertaste gilt auch für SVG-Dateien.
-- Glossar: Neuer Begriff "SVG-Datei", eine Sonderform der Textdatei.
-- Bekannte Grenzen: "SVG" entfällt in der Liste der nicht als Bild angezeigten Formate. Neu hinzu kommt die komprimierte Form `.svgz`.
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

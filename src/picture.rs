@@ -2,7 +2,8 @@
 
 use std::{
     env,
-    fs::File,
+    error::Error,
+    fs::{self, File},
     io::{self, BufReader, Write},
     path::Path,
     time::{Duration, Instant},
@@ -19,6 +20,7 @@ use ratatui_image::{
     picker::{Picker, ProtocolType},
     protocol::Protocol,
 };
+use resvg::{tiny_skia, usvg};
 use rustix::event::{PollFd, PollFlags, poll};
 
 pub struct PictureInfo {
@@ -51,8 +53,46 @@ pub fn inspect(path: &Path) -> Option<PictureInfo> {
     Some(PictureInfo { format, dimensions })
 }
 
+pub enum Picture {
+    Raster(DynamicImage),
+    Vector(Box<usvg::Tree>),
+}
+
+/// SVG-Dateien sind Text und daher nur an der Endung zu erkennen.
+pub fn is_svg(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("svg"))
+}
+
+pub fn load(path: &Path) -> Result<Picture, Box<dyn Error>> {
+    // Ein Bild mit falscher Endung bleibt ein Bild.
+    if is_svg(path) && inspect(path).is_none() {
+        let tree = parse_svg(&fs::read(path)?)?;
+        return Ok(Picture::Vector(Box::new(tree)));
+    }
+    Ok(Picture::Raster(load_raster(path)?))
+}
+
+fn parse_svg(data: &[u8]) -> Result<usvg::Tree, usvg::Error> {
+    // Läuft erst, wenn das Bild Text enthält.
+    let fonts = usvg::FontdbResolver::new(|| {
+        let mut fonts = usvg::fontdb::Database::new();
+        fonts.load_system_fonts();
+        fonts
+    });
+    let resolvers = usvg::Resolvers {
+        image_href: usvg::ImageHrefResolver {
+            // Verknüpfte Dateien nicht laden, eingebettete Bilder schon.
+            resolve_string: Box::new(|_, _, _| None),
+            ..Default::default()
+        },
+        font: &fonts,
+    };
+    usvg::Tree::from_data(data, &usvg::Options::default(), &resolvers)
+}
+
 /// Lädt das Bild und wendet die in Fotos gespeicherte Drehung an.
-pub fn load(path: &Path) -> ImageResult<DynamicImage> {
+fn load_raster(path: &Path) -> ImageResult<DynamicImage> {
     let mut decoder = open(path)?.into_decoder()?;
     // Schützt vor beschädigten Dateien, die riesige Abmessungen angeben.
     Limits::default().reserve(decoder.total_bytes())?;
@@ -124,9 +164,14 @@ fn parse_cell_size(answer: &str) -> Option<FontSize> {
 const MAX_ENLARGEMENT: f64 = 2.0;
 
 /// Passt das Bild in `size` Zeichen ein und kodiert es für das Terminal.
-pub fn fit(picker: &Picker, picture: &DynamicImage, size: Size) -> Result<Protocol, Errors> {
+pub fn fit(picker: &Picker, picture: &Picture, size: Size) -> Result<Protocol, Errors> {
     let resize = Resize::Fit(Some(FilterType::Triangle));
-    let picture = enlarged(picture, picker.font_size(), size).unwrap_or_else(|| picture.clone());
+    let picture = match picture {
+        Picture::Raster(picture) => {
+            enlarged(picture, picker.font_size(), size).unwrap_or_else(|| picture.clone())
+        }
+        Picture::Vector(tree) => draw_svg(tree, picker.font_size(), size),
+    };
     let mut protocol = picker.new_protocol(picture, size, resize)?;
     if let Protocol::ITerm2(iterm) = &mut protocol {
         size_in_cells(&mut iterm.data, iterm.size);
@@ -137,11 +182,7 @@ pub fn fit(picker: &Picker, picture: &DynamicImage, size: Size) -> Result<Protoc
 /// Liefert `None`, wenn das Bild die Fläche schon in Breite oder Höhe ausfüllt.
 fn enlarged(picture: &DynamicImage, font_size: FontSize, size: Size) -> Option<DynamicImage> {
     let (width, height) = (f64::from(picture.width()), f64::from(picture.height()));
-    let available_width = f64::from(size.width) * f64::from(font_size.width);
-    let available_height = f64::from(size.height) * f64::from(font_size.height);
-    let factor = (available_width / width)
-        .min(available_height / height)
-        .min(MAX_ENLARGEMENT);
+    let factor = fill_factor(width, height, font_size, size).min(MAX_ENLARGEMENT);
     (factor > 1.0).then(|| {
         picture.resize_exact(
             (width * factor) as u32,
@@ -149,6 +190,34 @@ fn enlarged(picture: &DynamicImage, font_size: FontSize, size: Size) -> Option<D
             FilterType::Triangle,
         )
     })
+}
+
+/// Zeichnet passend zur Fläche, damit das Bild in jeder Größe scharf ist.
+fn draw_svg(tree: &usvg::Tree, font_size: FontSize, size: Size) -> DynamicImage {
+    let (width, height) = (
+        f64::from(tree.size().width()),
+        f64::from(tree.size().height()),
+    );
+    let factor = fill_factor(width, height, font_size, size);
+    // Mindestens ein Pixel, auch bei extremen Seitenverhältnissen.
+    let pixels = |length: f64| ((length * factor).round() as u32).max(1);
+    let mut canvas =
+        tiny_skia::Pixmap::new(pixels(width), pixels(height)).expect("Fläche ist begrenzt");
+    // Dunkle Zeichnungen ohne Hintergrund wären auf schwarzen Terminals unsichtbar.
+    canvas.fill(tiny_skia::Color::WHITE);
+    let scale = tiny_skia::Transform::from_scale(factor as f32, factor as f32);
+    resvg::render(tree, scale, &mut canvas.as_mut());
+    // Der deckende Hintergrund macht das Umrechnen der Transparenz überflüssig.
+    image::RgbaImage::from_raw(canvas.width(), canvas.height(), canvas.data().to_vec())
+        .expect("Puffer passt zur Größe")
+        .into()
+}
+
+/// Faktor, mit dem das Bild die Fläche in Breite oder Höhe genau ausfüllt.
+fn fill_factor(width: f64, height: f64, font_size: FontSize, size: Size) -> f64 {
+    let available_width = f64::from(size.width) * f64::from(font_size.width);
+    let available_height = f64::from(size.height) * f64::from(font_size.height);
+    (available_width / width).min(available_height / height)
 }
 
 /// Ersetzt die Pixelmaße durch Zeichen, damit die Anzeigegröße nicht von der Skalierung abhängt.
@@ -194,7 +263,7 @@ mod tests {
             picture.save_with_format(&path, format).unwrap();
             let info = inspect(&path).unwrap();
             assert_eq!((info.format, info.dimensions), (name, (30, 20)));
-            assert_eq!(load(&path).unwrap().width(), 30);
+            assert_eq!(load_raster(&path).unwrap().width(), 30);
         }
     }
 
@@ -208,7 +277,51 @@ mod tests {
         let exif = b"\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
         fs::write(&path, [&jpeg[..2], exif, &jpeg[2..]].concat()).unwrap();
         assert_eq!(inspect(&path).unwrap().dimensions, (20, 30));
-        assert_eq!(load(&path).unwrap().height(), 30);
+        assert_eq!(load_raster(&path).unwrap().height(), 30);
+    }
+
+    fn svg(content: &str) -> Picture {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a.SVG");
+        let head = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10""#;
+        fs::write(&path, format!("{head}>{content}</svg>")).unwrap();
+        load(&path).unwrap()
+    }
+
+    fn drawn(content: &str) -> image::RgbaImage {
+        let Picture::Vector(tree) = svg(content) else {
+            panic!("keine SVG-Datei");
+        };
+        draw_svg(&tree, FontSize::new(10, 20), Size::new(80, 40)).to_rgba8()
+    }
+
+    #[test]
+    fn svg_fills_the_area_on_white_background() {
+        let picture = drawn(r#"<rect width="10" height="10"/>"#);
+        assert_eq!(picture.dimensions(), (800, 400));
+        assert_eq!(picture.get_pixel(390, 200).0, [0, 0, 0, 255]);
+        assert_eq!(picture.get_pixel(410, 200).0, [255, 255, 255, 255]);
+        let protocol = fit(&Picker::halfblocks(), &svg(""), Size::new(80, 40)).unwrap();
+        assert_eq!(protocol.size(), Size::new(80, 20));
+    }
+
+    #[test]
+    fn svg_draws_text_but_no_linked_files() {
+        let is_dark = |picture: image::RgbaImage| picture.pixels().any(|pixel| pixel.0[0] < 100);
+        assert!(is_dark(drawn(r#"<text y="9">MM</text>"#)));
+        let root = tempfile::tempdir().unwrap();
+        let linked = root.path().join("schwarz.png");
+        DynamicImage::new_rgb8(20, 10).save(&linked).unwrap();
+        let image = |href: &str| format!(r#"<image width="20" height="10" href="{href}"/>"#);
+        assert!(!is_dark(drawn(&image(linked.to_str().unwrap()))));
+    }
+
+    #[test]
+    fn damaged_svg_fails_to_load() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a.svg");
+        fs::write(&path, "<svg><rect").unwrap();
+        assert!(load(&path).is_err());
     }
 
     #[test]
@@ -230,7 +343,7 @@ mod tests {
         let size = |width, height| {
             fit(
                 &picker,
-                &DynamicImage::new_rgb8(width, height),
+                &Picture::Raster(DynamicImage::new_rgb8(width, height)),
                 Size::new(80, 20),
             )
             .unwrap()
@@ -250,7 +363,7 @@ mod tests {
         #[allow(deprecated)]
         let mut picker = Picker::from_fontsize(font);
         picker.set_protocol_type(ProtocolType::Iterm2);
-        let picture = DynamicImage::new_rgb8(3400, 1700);
+        let picture = Picture::Raster(DynamicImage::new_rgb8(3400, 1700));
         let Protocol::ITerm2(iterm) = fit(&picker, &picture, Size::new(100, 40)).unwrap() else {
             panic!("falsches Protokoll");
         };

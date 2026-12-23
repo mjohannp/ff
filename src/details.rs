@@ -6,6 +6,7 @@ use chrono::{DateTime, Local};
 
 use crate::{
     entry::{Entry, EntryKind},
+    picture::is_svg,
     preview::{Preview, format_size},
 };
 
@@ -22,6 +23,7 @@ pub fn describe(entry: &Entry, preview: &Preview) -> Details {
 
     let kind = match (entry.kind, preview) {
         (EntryKind::Directory, _) => "Verzeichnis",
+        (EntryKind::File, Preview::Text { .. }) if is_svg(&entry.path) => "SVG-Datei",
         (EntryKind::File, Preview::Text { .. }) => "Textdatei",
         (EntryKind::File, Preview::Archive(_)) => "ZIP-Archiv",
         (EntryKind::File, Preview::Picture(_)) => "Bilddatei",

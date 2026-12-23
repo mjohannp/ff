@@ -31,6 +31,9 @@ _Vermeiden_: Simulation, Probelauf
 **Textdatei**:
 Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Dateiendung. Nur sie lässt sich bearbeiten.
 
+**SVG-Datei**:
+Eine Textdatei mit der Endung `.svg`. Sie lässt sich bearbeiten und im Vollbild als Bild anzeigen.
+
 **Archiv**:
 Eine ZIP-Datei. Die Vorschau listet ihren Inhalt auf, bearbeiten lässt sie sich nicht.
 
