@@ -1,0 +1,137 @@
+# Spezifikation ff
+
+Dieses Dokument legt fest, was `ff` tut. Es beschreibt das Verhalten der Version 0.1.0 und wurde nachträglich aus dem Code abgeleitet (Stand 23.12.2026). Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
+
+## Arbeitsweise
+
+1. Jede Änderung am Verhalten steht zuerst in dieser Spezifikation, im Abschnitt [Geplant](#geplant).
+2. Johann gibt den Entwurf frei.
+3. Erst danach entsteht Code. Tests prüfen die neuen Anforderungen, soweit sie automatisch prüfbar sind.
+4. Nach der Umsetzung wandern die Anforderungen aus "Geplant" in den passenden Abschnitt. README und Glossar werden bei Bedarf angepasst.
+
+Fehlerbehebungen, die nur das hier beschriebene Verhalten herstellen, und Umbauten ohne Verhaltensänderung brauchen keinen Eintrag. Weichen Code und Spezifikation voneinander ab, entscheidet Johann, was gilt.
+
+Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächste freie Nummer ihres Bereichs, Kennungen entfallener Anforderungen werden nicht neu vergeben.
+
+## Zweck
+
+`ff` gibt im Terminal einen schnellen Überblick über eine Verzeichnisstruktur. Die Bedienung erfolgt über die Tastatur, die Optik folgt dem Norton Commander. `ff` selbst verändert keine Dateien, zum Bearbeiten startet es `vi`.
+
+## Rahmenbedingungen
+
+| Kennung | Anforderung |
+|---|---|
+| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung. |
+| R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
+| R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen. |
+| R-4 | Es gibt keine Konfigurationsdatei und keine Startparameter. Übergebene Parameter werden ignoriert. |
+| R-5 | Die Oberfläche ist deutsch. Fehlertexte des Betriebssystems erscheinen unverändert. |
+
+## Aufbau der Oberfläche
+
+| Kennung | Anforderung |
+|---|---|
+| O-1 | Das linke Drittel zeigt oben die Einträge des aktuellen Verzeichnisses und darunter die Metadaten. Die rechten zwei Drittel zeigen die Vorschau. |
+| O-2 | Die unterste Zeile zeigt die Tastenhilfe. Liegt eine Meldung vor, ersetzt diese die Hilfe bis zum nächsten Tastendruck. |
+| O-3 | In Fenstern mit weniger als 15 Zeilen entfallen die Metadaten zugunsten der Einträge. |
+| O-4 | Alle Bereiche haben doppelte Rahmenlinien und einen zentrierten Titel: Pfad des aktuellen Verzeichnisses, "Metadaten", Name der Auswahl. Zu lange Titel werden vorne mit "…" gekürzt. |
+| O-5 | `ff` nutzt nur die Standardfarben des Terminals. Verzeichnisse sind fett, versteckte Einträge matt, Hinweise kursiv, Auswahl und Meldungen invertiert. |
+| O-6 | Passt die Vorschau nicht vollständig in ihren Bereich, steht unten rechts im Rahmen, bis zu wie viel Prozent sie angezeigt ist. |
+| O-7 | Steuerzeichen in Namen und Inhalten erscheinen als "·", damit sie die Darstellung nicht stören. |
+
+## Einträge
+
+| Kennung | Anforderung |
+|---|---|
+| E-1 | An erster Stelle steht `..` für das übergeordnete Verzeichnis, außer in `/`. |
+| E-2 | Danach folgen erst die Verzeichnisse, dann alle anderen Einträge, jeweils alphabetisch ohne Beachtung der Groß- und Kleinschreibung. |
+| E-3 | Verzeichnisse tragen einen führenden Schrägstrich. |
+| E-4 | Versteckte Einträge (Name beginnt mit Punkt) werden immer angezeigt. |
+| E-5 | Symbolische Links werden nach ihrem Ziel eingeordnet. Defekte Links gelten als Spezialdatei, ebenso Sockets, Pipes und Geräte. |
+
+## Bedienung
+
+| Kennung | Taste | Verhalten |
+|---|---|---|
+| B-1 | Pfeil auf/ab | Bewegt die Auswahl um einen Eintrag. Am Anfang und Ende bleibt sie stehen. |
+| B-2 | Enter auf Verzeichnis | Wechselt in das Verzeichnis. |
+| B-3 | Enter auf Textdatei | Öffnet die Datei in `vi` (siehe [Bearbeiten](#bearbeiten)). |
+| B-4 | Enter auf anderem Eintrag | Keine Wirkung. |
+| B-5 | Esc oder Enter auf `..` | Wechselt in das übergeordnete Verzeichnis und wählt dort das verlassene Verzeichnis aus. In `/` hat Esc keine Wirkung. |
+| B-6 | Bild auf/ab | Scrollt die Vorschau um eine Seite mit einer Zeile Überlappung, höchstens bis zum Anfang oder Ende. |
+| B-7 | q, Ctrl+C | Beendet `ff`. |
+
+| Kennung | Anforderung |
+|---|---|
+| B-8 | `ff` startet im Verzeichnis, in dem es aufgerufen wird. |
+| B-9 | Beim Start und beim Wechsel in ein Verzeichnis ist der erste Eintrag nach `..` ausgewählt. Ist das Verzeichnis leer, ist es `..`. |
+| B-10 | Lässt sich ein Verzeichnis nicht lesen, bleibt `ff` im aktuellen Verzeichnis und meldet Pfad und Fehler. |
+
+## Vorschau
+
+| Kennung | Auswahl | Vorschau |
+|---|---|---|
+| V-1 | Verzeichnis | Einträge des Verzeichnisses, sortiert und dargestellt wie in E-2 bis E-5, ohne `..`. Zu lange Namen werden abgeschnitten. Bei leeren Verzeichnissen: "Leeres Verzeichnis". |
+| V-2 | Textdatei | Inhalt, nach Anzeigebreite umgebrochen. Tabulatoren füllen bis zum nächsten Vielfachen von 4 Spalten auf. Bei leeren Dateien: "[Leere Datei]". |
+| V-3 | Archiv | Alle Einträge mit entpackter Größe und vollem Pfad, nach Pfad sortiert. Es wird nichts entpackt. Bei leeren Archiven: "Leeres Archiv". |
+| V-4 | Binärdatei | Hinweis mit Dateiendung und Größe. |
+| V-5 | Spezialdatei | "Keine Vorschau: defekter Link oder Spezialdatei". |
+| V-6 | Nicht lesbarer Eintrag | "Nicht lesbar:" mit Fehlertext. |
+
+| Kennung | Anforderung |
+|---|---|
+| V-7 | Von einer Text- oder Binärdatei werden höchstens die ersten 256 KB geladen. Bei längeren Textdateien endet die Vorschau mit einem Hinweis darauf. |
+| V-8 | Als Archiv gilt eine Datei mit der Endung `.zip` (Groß- und Kleinschreibung egal), deren Inhaltsverzeichnis lesbar ist. Andernfalls wird sie nach V-9 eingeordnet. Ist sie danach eine Binärdatei, ergänzt der Hinweis "ZIP-Inhalt nicht lesbar". |
+| V-9 | Eine Datei ist eine Textdatei, wenn der geladene Teil kein Nullbyte enthält und gültiges UTF-8 ist. Ist er kein gültiges UTF-8 und enthält keine für Binärdaten typischen Steuerzeichen, wird er als Latin-1 gelesen und gilt ebenfalls als Text. Die Dateiendung spielt keine Rolle. |
+
+## Metadaten
+
+| Kennung | Zeile | Inhalt |
+|---|---|---|
+| M-1 | Typ | Verzeichnis, Textdatei, ZIP-Archiv, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
+| M-2 | Größe | Größe in Byte, KB, MB, GB oder TB (Faktor 1024), ab KB mit einer Nachkommastelle und Dezimalkomma. |
+| M-3 | Inhalt | Ersetzt bei Verzeichnissen die Größe: Anzahl der direkt enthaltenen Einträge. |
+| M-4 | Geändert | Änderungsdatum in Ortszeit, Format `TT.MM.JJJJ HH:MM`. |
+| M-5 | Rechte | Schreibweise wie bei `ls -l`, ohne Typzeichen und Sonderbits, zum Beispiel `rw-r--r--`. |
+
+| Kennung | Anforderung |
+|---|---|
+| M-6 | Bei Links gelten Größe, Datum und Rechte des Ziels, bei defekten Links die des Links selbst. |
+| M-7 | Nicht ermittelbare Werte erscheinen als "unbekannt". |
+
+## Bearbeiten
+
+| Kennung | Anforderung |
+|---|---|
+| A-1 | Nur Textdateien lassen sich bearbeiten. `vi` öffnet immer die vollständige Datei, auch wenn die Vorschau gekürzt ist. |
+| A-2 | `ff` übergibt das Terminal an `vi` und übernimmt es nach dessen Ende wieder. Das Arbeitsverzeichnis von `vi` ist das aktuelle Verzeichnis. |
+| A-3 | Danach liest `ff` das Verzeichnis neu und behält Auswahl und Scrollposition bei. Existiert die Datei nicht mehr, gilt B-9. |
+| A-4 | Ctrl+C in einem aus `vi` gestarteten Befehl beendet `ff` nicht. |
+| A-5 | Startet `vi` nicht, zeigt `ff` eine Meldung und läuft weiter. |
+
+## Bekannte Grenzen
+
+Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen eine spätere Umsetzung.
+
+- Kopieren, Verschieben, Umbenennen, Löschen und Anlegen von Einträgen gibt es nicht.
+- Suche, Filter und wählbare Sortierung gibt es nicht.
+- Der Editor ist fest auf `vi` eingestellt, `$EDITOR` wird nicht beachtet.
+- Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
+- Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
+- Von Archiven werden nur ZIP-Dateien unterstützt.
+
+## Geplant
+
+Derzeit nichts.
+
+Vorlage für neue Einträge:
+
+```markdown
+### <Titel der Erweiterung>
+
+- Status: Entwurf | Freigegeben
+- Ziel: <Welches Problem löst die Erweiterung?>
+- Anforderungen: <Kennung und prüfbares Verhalten, auch im Fehlerfall>
+- Geänderte Anforderungen: <Kennungen bestehender Anforderungen, die sich ändern oder entfallen>
+- Offene Fragen: <Was muss vor der Freigabe geklärt sein?>
+```

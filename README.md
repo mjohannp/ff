@@ -1,0 +1,40 @@
+# ff
+
+`ff` steht für "files & folders": ein einfacher Dateimanager für das Terminal in der Optik des Norton Commander. Links (1/3) stehen das aktuelle Verzeichnis und darunter die Metadaten der Auswahl, rechts (2/3) ihre Vorschau.
+
+## Installation
+
+Voraussetzung: Rust (cargo) und `vi`.
+
+```sh
+cargo install --path .
+```
+
+Danach im gewünschten Verzeichnis `ff` starten.
+
+## Tasten
+
+| Taste | Wirkung |
+|---|---|
+| Pfeil auf/ab | Auswahl bewegen |
+| Enter | In das Verzeichnis wechseln oder Textdatei in `vi` öffnen |
+| Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
+| Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
+| q, Ctrl+C | Beenden |
+
+## Verhalten
+
+- Bei Verzeichnissen zeigt die Vorschau deren Inhalt.
+- Die Metadaten zeigen Typ, Größe (bei Verzeichnissen die Anzahl der Einträge), Änderungsdatum und Rechte. In Fenstern mit weniger als 15 Zeilen entfallen sie.
+- Bei ZIP-Dateien (Endung `.zip`) listet die Vorschau den Inhalt mit entpackter Größe auf.
+- Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.
+- Die Vorschau lädt höchstens die ersten 256 KB einer Datei.
+
+## Autor
+
+Michael Johannhanwahr
+- GitHub: https://github.com/mjohannp
+- LinkedIn: https://www.linkedin.com/in/michael-johannhanwahr-08a07a404/
+- E-Mail: mj123@web.de
+
+Entwickelt mit Unterstützung von KI: Claude Opus 5.6 (Anthropic)

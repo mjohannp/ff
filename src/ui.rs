@@ -1,0 +1,138 @@
+//! Darstellung im Stil des Norton Commander.
+//! Nutzt nur die Standardfarben des Terminals, Hervorhebung über fett, matt und invertiert.
+
+use ratatui::{
+    Frame,
+    layout::{Constraint, Layout, Rect},
+    style::Style,
+    text::Line,
+    widgets::{Block, BorderType, List, ListItem, Paragraph},
+};
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+
+use crate::{browser::Browser, details::ROW_COUNT, entry::sanitize, preview::RowStyle};
+
+/// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
+const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
+
+const HELP: &str = " ↑↓ Auswahl   Enter Öffnen   Esc Ebene zurück   Bild↑↓ Vorschau   q Beenden";
+
+pub fn draw(frame: &mut Frame, browser: &mut Browser) {
+    let [main, status] =
+        Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(frame.area());
+    let [left, right] =
+        Layout::horizontal([Constraint::Ratio(1, 3), Constraint::Ratio(2, 3)]).areas(main);
+
+    // In sehr niedrigen Fenstern hat die Verzeichnisliste Vorrang.
+    let details_height = if left.height >= MIN_HEIGHT_FOR_DETAILS {
+        ROW_COUNT as u16 + 2
+    } else {
+        0
+    };
+    let [list, details] =
+        Layout::vertical([Constraint::Min(0), Constraint::Length(details_height)]).areas(left);
+
+    draw_directory(frame, browser, list);
+    draw_details(frame, browser, details);
+    draw_preview(frame, browser, right);
+
+    let line = match &browser.message {
+        Some(message) => {
+            Paragraph::new(format!(" {}", sanitize(message))).style(Style::new().bold().reversed())
+        }
+        None => Paragraph::new(HELP).style(Style::new().dim()),
+    };
+    frame.render_widget(line, status);
+}
+
+fn draw_directory(frame: &mut Frame, browser: &mut Browser, area: Rect) {
+    let title = sanitize(&browser.directory.to_string_lossy());
+    let block = panel(title, area);
+    let items: Vec<ListItem> = browser
+        .entries
+        .iter()
+        .map(|e| {
+            let style = match (e.is_hidden(), e.is_dir()) {
+                (true, _) => RowStyle::Hidden,
+                (_, true) => RowStyle::Directory,
+                _ => RowStyle::Text,
+            };
+            ListItem::new(e.label()).style(text_style(style))
+        })
+        .collect();
+    let list = List::new(items)
+        .block(block)
+        .highlight_style(Style::new().not_dim().reversed());
+    frame.render_stateful_widget(list, area, &mut browser.list);
+}
+
+fn draw_details(frame: &mut Frame, browser: &Browser, area: Rect) {
+    let lines: Vec<Line> = browser
+        .details
+        .iter()
+        .flatten()
+        .map(|(label, value)| Line::from(format!("{label:<9}{value}")))
+        .collect();
+    let block = panel("Metadaten".into(), area);
+    frame.render_widget(Paragraph::new(lines).block(block), area);
+}
+
+fn draw_preview(frame: &mut Frame, browser: &mut Browser, area: Rect) {
+    let title = browser.selected().map_or(String::new(), |e| e.name.clone());
+    let mut block = panel(title, area);
+    let inner = block.inner(area);
+    let height = inner.height as usize;
+
+    let total = browser.preview_rows(inner.width as usize, height).len();
+    let scroll = browser.scroll;
+    let lines: Vec<Line> = browser
+        .preview_rows(inner.width as usize, height)
+        .iter()
+        .skip(scroll)
+        .take(height)
+        .map(|row| Line::styled(row.text.clone(), text_style(row.style)))
+        .collect();
+
+    if total > height {
+        let percent = (scroll + height) * 100 / total;
+        block = block.title_bottom(Line::from(format!(" {percent} % ")).right_aligned());
+    }
+    frame.render_widget(Paragraph::new(lines).block(block), area);
+}
+
+fn panel(title: String, area: Rect) -> Block<'static> {
+    let title = shorten_left(&title, area.width.saturating_sub(4) as usize);
+    let block = Block::bordered().border_type(BorderType::Double);
+    if title.is_empty() {
+        block
+    } else {
+        block.title(Line::from(format!(" {title} ")).centered())
+    }
+}
+
+/// Kürzt vorne, denn das Pfadende ist der aussagekräftige Teil.
+fn shorten_left(text: &str, width: usize) -> String {
+    if text.width() <= width {
+        return text.to_owned();
+    }
+    let mut used = 1;
+    let mut tail: Vec<char> = text
+        .chars()
+        .rev()
+        .take_while(|c| {
+            used += c.width().unwrap_or(0);
+            used <= width
+        })
+        .collect();
+    tail.reverse();
+    format!("…{}", tail.into_iter().collect::<String>())
+}
+
+fn text_style(style: RowStyle) -> Style {
+    match style {
+        RowStyle::Text => Style::new(),
+        RowStyle::Directory => Style::new().bold(),
+        RowStyle::Hidden => Style::new().dim(),
+        RowStyle::Notice => Style::new().italic(),
+    }
+}

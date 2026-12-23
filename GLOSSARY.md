@@ -1,0 +1,34 @@
+# ff
+
+Dateimanager für das Terminal, der einen schnellen Überblick über eine Verzeichnisstruktur gibt.
+
+## Sprache
+
+**Eintrag**:
+Ein Element des aktuellen Verzeichnisses: Verzeichnis, Datei oder Spezialdatei.
+_Vermeiden_: Item, Objekt
+
+**Aktuelles Verzeichnis**:
+Das Verzeichnis, dessen Einträge links stehen.
+_Vermeiden_: Arbeitsverzeichnis, Ordner
+
+**Auswahl**:
+Der eine Eintrag, auf dem der Balken steht. Sie bestimmt die Vorschau.
+_Vermeiden_: Cursor, Markierung, Fokus
+
+**Vorschau**:
+Der nur lesbare Einblick in die Auswahl: Dateianfang, Verzeichnisinhalt, Archivinhalt oder Hinweis.
+_Vermeiden_: Anzeige, Viewer
+
+**Metadaten**:
+Angaben über die Auswahl statt ihres Inhalts: Typ, Größe oder Anzahl der Einträge, Änderungsdatum, Rechte.
+_Vermeiden_: Details, Eigenschaften, Info
+
+**Textdatei**:
+Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Dateiendung. Nur sie lässt sich bearbeiten.
+
+**Archiv**:
+Eine ZIP-Datei. Die Vorschau listet ihren Inhalt auf, bearbeiten lässt sie sich nicht.
+
+**Binärdatei**:
+Jede Datei, die weder Textdatei noch Archiv ist. Die Vorschau zeigt nur einen Hinweis.
