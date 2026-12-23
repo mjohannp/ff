@@ -162,7 +162,38 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Vollbild-Vorschau für Bilder
+
+- Status: Entwurf
+- Ziel: Bilder lassen sich ansehen, ohne `ff` zu verlassen.
+
+Neue Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. |
+| G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
+| G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
+| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Zu große Bilder werden verkleinert, kleine nicht vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
+| G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
+| G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
+| G-7 | Unterstützt das Terminal ein Bildprotokoll (iTerm2, Kitty oder Sixel), erscheint das Bild in voller Qualität, sonst grob aus farbigen Halbblöcken. |
+| G-8 | Während des Ladens steht "Bild wird geladen" in der untersten Zeile. Solange ist die Bedienung blockiert. |
+| G-9 | Lässt sich das Bild nicht laden, kehrt `ff` zur normalen Ansicht zurück und zeigt eine Meldung mit dem Fehler. |
+
+Geänderte Anforderungen:
+
+- R-1: Ergänzt um `image` zum Lesen und `ratatui-image` zum Anzeigen der Bilder.
+- O-5: Bilder dürfen feste Farbwerte verwenden.
+- B: Neue Taste Leertaste in der Tabelle der Bedienung.
+- V-4: Gilt nicht für Bilddateien, für sie gilt G-2.
+- M-1: Neuer Typ "Bilddatei".
+- Glossar: Neuer Begriff "Bilddatei". "Binärdatei" schließt Bilddateien aus.
+- Bekannte Grenzen: HEIC, SVG und PDF werden nicht als Bild angezeigt.
+
+Offene Fragen:
+
+1. Anzeige im Terminal (wie in G-3) oder in einem eigenen Fenster über die macOS-Übersicht (Quick Look)?
 
 Vorlage für neue Einträge:
 
