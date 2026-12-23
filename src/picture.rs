@@ -1,6 +1,12 @@
 //! Bilddateien erkennen, laden und für das Terminal aufbereiten.
 
-use std::{env, fs::File, io::BufReader, path::Path};
+use std::{
+    env,
+    fs::File,
+    io::{self, BufReader, Write},
+    path::Path,
+    time::{Duration, Instant},
+};
 
 use image::{
     DynamicImage, ImageDecoder, ImageFormat, ImageReader, ImageResult, Limits,
@@ -8,11 +14,12 @@ use image::{
 };
 use ratatui::layout::Size;
 use ratatui_image::{
-    FilterType, Resize,
+    FilterType, FontSize, Resize,
     errors::Errors,
     picker::{Picker, ProtocolType},
     protocol::Protocol,
 };
+use rustix::event::{PollFd, PollFlags, poll};
 
 pub struct PictureInfo {
     pub format: &'static str,
@@ -57,19 +64,80 @@ pub fn load(path: &Path) -> ImageResult<DynamicImage> {
 
 /// Fragt das Terminal nach Bildprotokoll und Zeichengröße, ersatzweise gelten Halbblöcke.
 pub fn query_terminal() -> Picker {
-    let mut picker = Picker::from_query_stdio().unwrap_or_else(|_| Picker::halfblocks());
-    // iTerm2 meldet auch fremde Protokolle, am zuverlässigsten ist das eigene.
+    let picker = Picker::from_query_stdio().unwrap_or_else(|_| Picker::halfblocks());
     let is_iterm = env::var("TERM_PROGRAM").is_ok_and(|name| name == "iTerm.app");
-    if is_iterm && picker.protocol_type() != ProtocolType::Halfblocks {
-        picker.set_protocol_type(ProtocolType::Iterm2);
+    if !is_iterm || picker.protocol_type() == ProtocolType::Halfblocks {
+        return picker;
     }
+    // Je nach Version meldet iTerm2 die Zeichengröße auf Retina-Bildschirmen halb so groß.
+    let font_size = query_iterm_font_size().unwrap_or(picker.font_size());
+    #[allow(deprecated)] // Der einzige Weg, die Zeichengröße selbst festzulegen.
+    let mut picker = Picker::from_fontsize(font_size);
+    // iTerm2 meldet auch fremde Protokolle, am zuverlässigsten ist das eigene.
+    picker.set_protocol_type(ProtocolType::Iterm2);
     picker
+}
+
+/// Zeichengröße in Gerätepixeln. Setzt voraus, dass das Terminal im Raw-Modus ist.
+fn query_iterm_font_size() -> Option<FontSize> {
+    let mut stdout = io::stdout();
+    stdout.write_all(b"\x1b]1337;ReportCellSize\x07").ok()?;
+    stdout.flush().ok()?;
+
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let mut answer = Vec::new();
+    while !answer.ends_with(b"\x1b\\") && !answer.ends_with(b"\x07") {
+        let timeout = deadline
+            .saturating_duration_since(Instant::now())
+            .try_into()
+            .ok()?;
+        let stdin = rustix::stdio::stdin();
+        let mut waiting = [PollFd::new(&stdin, PollFlags::IN)];
+        if poll(&mut waiting, Some(&timeout)).ok()? == 0 {
+            return None;
+        }
+        // Einzeln lesen, damit nachfolgende Tastendrücke erhalten bleiben.
+        let mut byte = [0];
+        if rustix::io::read(stdin, &mut byte).ok()? == 0 {
+            return None;
+        }
+        answer.push(byte[0]);
+    }
+    parse_cell_size(&String::from_utf8_lossy(&answer))
+}
+
+/// Antwort: `ReportCellSize=<Höhe>;<Breite>;<Skalierung>` in Punkten, ältere Versionen ohne Skalierung.
+fn parse_cell_size(answer: &str) -> Option<FontSize> {
+    let (_, values) = answer.split_once("ReportCellSize=")?;
+    let mut values = values
+        .trim_end_matches(['\x1b', '\\', '\x07'])
+        .split(';')
+        .map(|value| value.parse::<f64>().ok().filter(|value| *value > 0.0));
+    let height = values.next()??;
+    let width = values.next()??;
+    let scale = values.next().flatten()?;
+    let pixels = |points: f64| (points * scale).round() as u16;
+    Some(FontSize::new(pixels(width), pixels(height)))
 }
 
 /// Verkleinert das Bild bei Bedarf auf `size` Zeichen und kodiert es für das Terminal.
 pub fn fit(picker: &Picker, picture: &DynamicImage, size: Size) -> Result<Protocol, Errors> {
     let resize = Resize::Fit(Some(FilterType::Triangle));
-    picker.new_protocol(picture.clone(), size, resize)
+    let mut protocol = picker.new_protocol(picture.clone(), size, resize)?;
+    if let Protocol::ITerm2(iterm) = &mut protocol {
+        size_in_cells(&mut iterm.data, iterm.size);
+    }
+    Ok(protocol)
+}
+
+/// Ersetzt die Pixelmaße durch Zeichen, damit die Anzeigegröße nicht von der Skalierung abhängt.
+fn size_in_cells(sequence: &mut String, size: Size) {
+    if let Some(start) = sequence.find(";width=")
+        && let Some(length) = sequence[start..].find(";doNotMoveCursor")
+    {
+        let cells = format!(";width={};height={}", size.width, size.height);
+        sequence.replace_range(start..start + length, &cells);
+    }
 }
 
 fn open(path: &Path) -> ImageResult<ImageReader<BufReader<File>>> {
@@ -151,6 +219,23 @@ mod tests {
         assert_eq!(size(100, 100), Size::new(10, 5));
     }
 
+    #[test]
+    fn iterm_size_is_given_in_cells_and_device_pixels() {
+        let font = parse_cell_size("\x1b]1337;ReportCellSize=17;8.5;2\x1b\\").unwrap();
+        assert_eq!((font.width, font.height), (17, 34));
+        assert!(parse_cell_size("\x1b]1337;ReportCellSize=17;8.5\x1b\\").is_none());
+
+        #[allow(deprecated)]
+        let mut picker = Picker::from_fontsize(font);
+        picker.set_protocol_type(ProtocolType::Iterm2);
+        let picture = DynamicImage::new_rgb8(3400, 1700);
+        let Protocol::ITerm2(iterm) = fit(&picker, &picture, Size::new(100, 40)).unwrap() else {
+            panic!("falsches Protokoll");
+        };
+        assert_eq!(iterm.size, Size::new(100, 25));
+        assert!(iterm.data.contains(";width=100;height=25;"));
+    }
+
     /// `cargo test --release -- --ignored --nocapture --test-threads=1`
     #[test]
     #[ignore]
@@ -173,6 +258,12 @@ mod tests {
             let start = Instant::now();
             fit(&Picker::halfblocks(), &picture, Size::new(200, 60)).unwrap();
             println!("{name}: Einpassen {:?}", start.elapsed());
+            #[allow(deprecated)]
+            let mut picker = Picker::from_fontsize(FontSize::new(17, 34));
+            picker.set_protocol_type(ProtocolType::Iterm2);
+            let start = Instant::now();
+            fit(&picker, &picture, Size::new(168, 52)).unwrap();
+            println!("{name}: Einpassen iTerm2 Retina {:?}", start.elapsed());
         }
     }
 }

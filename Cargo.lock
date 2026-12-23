@@ -493,6 +493,7 @@ dependencies = [
  "image",
  "ratatui",
  "ratatui-image",
+ "rustix 1.1.7",
  "signal-hook 0.4.6",
  "syntect",
  "tempfile",
