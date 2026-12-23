@@ -24,6 +24,7 @@ pub fn describe(entry: &Entry, preview: &Preview) -> Details {
         (EntryKind::Directory, _) => "Verzeichnis",
         (EntryKind::File, Preview::Text { .. }) => "Textdatei",
         (EntryKind::File, Preview::Archive(_)) => "ZIP-Archiv",
+        (EntryKind::File, Preview::Picture(_)) => "Bilddatei",
         (EntryKind::File, Preview::Binary(_)) => "Binärdatei",
         (EntryKind::File, _) => "Datei",
         (EntryKind::Other, _) => "Spezialdatei",

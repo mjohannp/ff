@@ -4,6 +4,7 @@ mod delete;
 mod details;
 mod entry;
 mod highlight;
+mod picture;
 mod preview;
 mod search;
 mod ui;
@@ -93,6 +94,17 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
         }
         match key.code {
             KeyCode::Char('q') => return Ok(()),
+            KeyCode::Char(' ') => {
+                if let Some(path) = browser.selected_picture() {
+                    match show_picture(terminal, &path, browser.dry_run)? {
+                        Closed::Back => {}
+                        Closed::Quit => return Ok(()),
+                        Closed::Failed(error) => {
+                            browser.message = Some(format!("Bild lässt sich nicht laden: {error}"));
+                        }
+                    }
+                }
+            }
             KeyCode::Char('/') => browser.start_search(),
             KeyCode::Char('n') if !ctrl => browser.next_match(),
             KeyCode::Char('x') if !ctrl => browser.request_deletion(),
@@ -110,6 +122,64 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                     }
                 }
             }
+            _ => {}
+        }
+    }
+}
+
+/// Wie die Vollbild-Vorschau endete.
+enum Closed {
+    Back,
+    Quit,
+    Failed(String),
+}
+
+/// Zeigt ein Bild im Vollbild, bis es geschlossen wird.
+fn show_picture(terminal: &mut DefaultTerminal, path: &Path, dry_run: bool) -> io::Result<Closed> {
+    terminal.draw(|frame| ui::draw_picture(frame, None, "Bild wird geladen", dry_run))?;
+    let picture = match picture::load(path) {
+        Ok(picture) => picture,
+        Err(e) => return Ok(Closed::Failed(e.to_string())),
+    };
+    // Fragt das Terminal nach Bildprotokoll und Zeichengröße, die sich seit dem letzten Bild ändern kann.
+    let picker = picture::query_terminal();
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let text = format!("Leertaste Zurück  q Beenden  {name}");
+
+    let closed = loop {
+        let [area, _] = ui::split_status(terminal.size()?.into());
+        let fitted = if area.is_empty() {
+            None
+        } else {
+            match picture::fit(&picker, &picture, area.as_size()) {
+                Ok(fitted) => Some(fitted),
+                Err(e) => break Closed::Failed(e.to_string()),
+            }
+        };
+        // Bildreste der vorherigen Größe entfernen.
+        terminal.clear()?;
+        terminal.draw(|frame| ui::draw_picture(frame, fitted.as_ref(), &text, dry_run))?;
+        if let Some(closed) = wait_for_close()? {
+            break closed;
+        }
+    };
+    terminal.clear()?;
+    Ok(closed)
+}
+
+/// Liefert `None`, wenn sich die Fenstergröße geändert hat.
+fn wait_for_close() -> io::Result<Option<Closed>> {
+    loop {
+        match event::read()? {
+            Event::Resize(..) => return Ok(None),
+            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+                KeyCode::Char(' ') | KeyCode::Esc => return Ok(Some(Closed::Back)),
+                KeyCode::Char('q') => return Ok(Some(Closed::Quit)),
+                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    return Ok(Some(Closed::Quit));
+                }
+                _ => {}
+            },
             _ => {}
         }
     }

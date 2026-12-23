@@ -9,6 +9,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, BorderType, List, ListItem, Paragraph},
 };
+use ratatui_image::{Image, protocol::Protocol};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
@@ -23,11 +24,12 @@ use crate::{
 /// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 
+const DRY_RUN_MODE: &str = " Testlauf ";
+
 const HELP: &str = " Enter Öffnen  Esc Zurück  Bild↑↓ Vorschau  / Suchen  x Löschen  q Beenden";
 
 pub fn draw(frame: &mut Frame, browser: &mut Browser) {
-    let [main, status] =
-        Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(frame.area());
+    let [main, status] = split_status(frame.area());
     let [left, right] =
         Layout::horizontal([Constraint::Ratio(1, 3), Constraint::Ratio(2, 3)]).areas(main);
 
@@ -47,9 +49,39 @@ pub fn draw(frame: &mut Frame, browser: &mut Browser) {
     draw_status(frame, browser, status);
 }
 
+/// Vollbild mit zentriertem Bild. Ohne Bild erscheint nur die unterste Zeile mit `text`.
+pub fn draw_picture(frame: &mut Frame, picture: Option<&Protocol>, text: &str, dry_run: bool) {
+    let [main, status] = split_status(frame.area());
+    if let Some(picture) = picture {
+        let size = picture.size();
+        let area = main.centered(
+            Constraint::Length(size.width),
+            Constraint::Length(size.height),
+        );
+        frame.render_widget(Image::new(picture), area);
+    }
+    let mode = if dry_run { DRY_RUN_MODE } else { "" };
+    let [mode_area, text_area] =
+        Layout::horizontal([Constraint::Length(mode.width() as u16), Constraint::Fill(1)])
+            .areas(status);
+    frame.render_widget(
+        Paragraph::new(mode).style(Style::new().bold().reversed()),
+        mode_area,
+    );
+    frame.render_widget(
+        Paragraph::new(format!(" {}", sanitize(text))).style(Style::new().dim()),
+        text_area,
+    );
+}
+
+/// Teilt die unterste Zeile ab.
+pub fn split_status(area: Rect) -> [Rect; 2] {
+    Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).areas(area)
+}
+
 fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
     let alert = Style::new().bold().reversed();
-    let mode = if browser.dry_run { " Testlauf " } else { "" };
+    let mode = if browser.dry_run { DRY_RUN_MODE } else { "" };
     let suffix = if browser.deletion.is_some() {
         "  Enter Ja  Esc Nein "
     } else if browser.search.as_ref().is_some_and(|search| !search.found) {

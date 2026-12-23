@@ -10,6 +10,7 @@ use unicode_width::UnicodeWidthChar;
 use crate::archive::{ArchiveItem, is_zip, read_zip};
 use crate::entry::{Entry, EntryKind, read_directory, sanitize};
 use crate::highlight::{Highlighter, Segment, Token};
+use crate::picture;
 
 /// Größere Dateien werden nur bis zu dieser Grenze geladen.
 pub const MAX_BYTES: usize = 256 * 1024;
@@ -25,6 +26,8 @@ pub enum Preview {
     },
     Directory(Vec<Entry>),
     Archive(Vec<ArchiveItem>),
+    /// Beschreibung, das Bild selbst erscheint nur im Vollbild.
+    Picture(String),
     /// Beschreibung statt Inhalt.
     Binary(String),
     /// Hinweis statt Inhalt: Fehler oder Spezialdatei.
@@ -88,6 +91,10 @@ impl Preview {
             Preview::Notice(text) | Preview::Binary(text) => {
                 wrapped(text, width, RowStyle::Notice).collect()
             }
+            Preview::Picture(text) => [text, "", "Leertaste: Vollbild-Vorschau"]
+                .into_iter()
+                .flat_map(|line| wrapped(line, width, RowStyle::Notice))
+                .collect(),
             Preview::DryRun(paths) => paths
                 .iter()
                 .flat_map(|path| wrapped(path, width, RowStyle::Text))
@@ -192,6 +199,14 @@ fn load_file(entry: &Entry) -> io::Result<Preview> {
             truncated,
         },
         None => {
+            if let Some(info) = picture::inspect(&entry.path) {
+                let (width, height) = info.dimensions;
+                return Ok(Preview::Picture(format!(
+                    "Bilddatei ({}, {width} x {height} Pixel, {})",
+                    info.format,
+                    format_size(size)
+                )));
+            }
             let kind = match entry.path.extension() {
                 Some(ext) => format!("{}-Datei", sanitize(&ext.to_string_lossy()).to_uppercase()),
                 None => "ohne Dateiendung".into(),
@@ -358,6 +373,21 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn describes_pictures() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("a.dat");
+        image::DynamicImage::new_rgb8(30, 20)
+            .save_with_format(&path, image::ImageFormat::Png)
+            .unwrap();
+        let rows = load(path.clone()).rows(80);
+        assert!(rows[0].text.starts_with("Bilddatei (PNG, 30 x 20 Pixel, "));
+        assert_eq!(rows[2].text, "Leertaste: Vollbild-Vorschau");
+        // "BM" ist auch die Kennung von BMP.
+        fs::write(&path, "BMW ist ein Autohersteller").unwrap();
+        assert!(load(path).is_text());
     }
 
     /// Messung für V-13, nur im Release-Build aussagekräftig:

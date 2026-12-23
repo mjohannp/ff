@@ -103,6 +103,13 @@ impl Browser {
         }
     }
 
+    /// Pfad der Auswahl, wenn sie eine Bilddatei ist.
+    pub fn selected_picture(&self) -> Option<PathBuf> {
+        matches!(self.preview, Some(Preview::Picture(_)))
+            .then(|| self.selected().map(|entry| entry.path.clone()))
+            .flatten()
+    }
+
     pub fn go_up(&mut self) {
         if let Some(parent) = self.directory.parent() {
             let origin = self.directory.clone();

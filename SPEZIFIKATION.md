@@ -21,7 +21,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 
 | Kennung | Anforderung |
 |---|---|
-| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Die Definitionen sind in `ff` eingebettet. |
+| R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Bilder liest `image`, `ratatui-image` zeigt sie an. Die Sprachdefinitionen sind in `ff` eingebettet. |
 | R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
 | R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen. |
 | R-4 | Es gibt keine Konfigurationsdatei. Einziger Startparameter ist `--dry-run` (siehe [Löschen](#löschen)). Bei jedem anderen Parameter startet `ff` nicht, sondern gibt eine Fehlermeldung aus, damit ein Tippfehler nicht unbemerkt zum echten Löschen führt. |
@@ -35,7 +35,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | O-2 | Die unterste Zeile zeigt die Tastenhilfe. Liegt eine Meldung vor, ersetzt diese die Hilfe bis zum nächsten Tastendruck. |
 | O-3 | In Fenstern mit weniger als 15 Zeilen entfallen die Metadaten zugunsten der Einträge. |
 | O-4 | Alle Bereiche haben doppelte Rahmenlinien und einen zentrierten Titel: Pfad des aktuellen Verzeichnisses, "Metadaten", Name der Auswahl. Zu lange Titel werden vorne mit "…" gekürzt. |
-| O-5 | `ff` nutzt für Text und Hintergrund die Standardfarben des Terminals. Nur das Syntax-Highlighting verwendet zusätzlich die ANSI-Farben des Terminals, feste Farbwerte gibt es nicht. Verzeichnisse sind fett, versteckte Einträge matt, Hinweise kursiv, Auswahl und Meldungen invertiert. |
+| O-5 | `ff` nutzt für Text und Hintergrund die Standardfarben des Terminals. Nur das Syntax-Highlighting verwendet zusätzlich die ANSI-Farben des Terminals, feste Farbwerte gibt es nur in Bildern. Verzeichnisse sind fett, versteckte Einträge matt, Hinweise kursiv, Auswahl und Meldungen invertiert. |
 | O-6 | Passt die Vorschau nicht vollständig in ihren Bereich, steht unten rechts im Rahmen, bis zu wie viel Prozent sie angezeigt ist. |
 | O-7 | Steuerzeichen in Namen und Inhalten erscheinen als "·", damit sie die Darstellung nicht stören. |
 
@@ -62,6 +62,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | B-7 | q, Ctrl+C | Beendet `ff`. |
 | B-12 | / | Öffnet die Sucheingabe (siehe [Suchen](#suchen)). |
 | B-13 | n | Springt zum nächsten Treffer. |
+| B-14 | Leertaste | Zeigt eine Bilddatei im Vollbild (siehe [Bilder](#bilder)). |
 | B-11 | x | Löscht die Auswahl nach Rückfrage (siehe [Löschen](#löschen)). |
 
 | Kennung | Anforderung |
@@ -91,7 +92,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | V-1 | Verzeichnis | Einträge des Verzeichnisses, sortiert und dargestellt wie in E-2 bis E-5, ohne `..`. Zu lange Namen werden abgeschnitten. Bei leeren Verzeichnissen: "Leeres Verzeichnis". |
 | V-2 | Textdatei | Inhalt, nach Anzeigebreite umgebrochen. Tabulatoren füllen bis zum nächsten Vielfachen von 4 Spalten auf. Bei leeren Dateien: "[Leere Datei]". |
 | V-3 | Archiv | Alle Einträge mit entpackter Größe und vollem Pfad, nach Pfad sortiert. Es wird nichts entpackt. Bei leeren Archiven: "Leeres Archiv". |
-| V-4 | Binärdatei | Hinweis mit Dateiendung und Größe. |
+| V-4 | Binärdatei | Hinweis mit Dateiendung und Größe. Für Bilddateien gilt G-2. |
 | V-5 | Spezialdatei | "Keine Vorschau: defekter Link oder Spezialdatei". |
 | V-6 | Nicht lesbarer Eintrag | "Nicht lesbar:" mit Fehlertext. |
 
@@ -107,11 +108,25 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | V-14 | Ab der ersten Zeile mit mehr als 5.000 Zeichen entfällt das Highlighting für den Rest der Datei, damit z. B. minimiertes JavaScript die Bedienung nicht blockiert. |
 | V-15 | Schlägt das Highlighting fehl, erscheint der Text ohne Highlighting und ohne Meldung. |
 
+## Bilder
+
+| Kennung | Anforderung |
+|---|---|
+| G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. Sind die Kopfdaten beschädigt, gilt sie als Binärdatei. |
+| G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
+| G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
+| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Zu große Bilder werden verkleinert, kleine nicht vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
+| G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
+| G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
+| G-7 | Unterstützt das Terminal ein Bildprotokoll (iTerm2, Kitty oder Sixel), erscheint das Bild in voller Qualität, sonst grob aus farbigen Halbblöcken. |
+| G-8 | Während des Ladens steht "Bild wird geladen" in der untersten Zeile. Solange ist die Bedienung blockiert. |
+| G-9 | Lässt sich das Bild nicht laden, kehrt `ff` zur normalen Ansicht zurück und zeigt eine Meldung mit dem Fehler. |
+
 ## Metadaten
 
 | Kennung | Zeile | Inhalt |
 |---|---|---|
-| M-1 | Typ | Verzeichnis, Textdatei, ZIP-Archiv, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
+| M-1 | Typ | Verzeichnis, Textdatei, ZIP-Archiv, Bilddatei, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
 | M-2 | Größe | Größe in Byte, KB, MB, GB oder TB (Faktor 1024), ab KB mit einer Nachkommastelle und Dezimalkomma. |
 | M-3 | Inhalt | Ersetzt bei Verzeichnissen die Größe: Anzahl der direkt enthaltenen Einträge. |
 | M-4 | Geändert | Änderungsdatum in Ortszeit, Format `TT.MM.JJJJ HH:MM`. |
@@ -159,39 +174,11 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 - Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
 - Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
 - Von Archiven werden nur ZIP-Dateien unterstützt.
+- HEIC, SVG und PDF werden nicht als Bild angezeigt.
 
 ## Geplant
 
-### Vollbild-Vorschau für Bilder
-
-- Status: Freigegeben (23.12.2026)
-- Ziel: Bilder lassen sich ansehen, ohne `ff` zu verlassen.
-
-Neue Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. |
-| G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
-| G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
-| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Zu große Bilder werden verkleinert, kleine nicht vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
-| G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
-| G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
-| G-7 | Unterstützt das Terminal ein Bildprotokoll (iTerm2, Kitty oder Sixel), erscheint das Bild in voller Qualität, sonst grob aus farbigen Halbblöcken. |
-| G-8 | Während des Ladens steht "Bild wird geladen" in der untersten Zeile. Solange ist die Bedienung blockiert. |
-| G-9 | Lässt sich das Bild nicht laden, kehrt `ff` zur normalen Ansicht zurück und zeigt eine Meldung mit dem Fehler. |
-
-Geänderte Anforderungen:
-
-- R-1: Ergänzt um `image` zum Lesen und `ratatui-image` zum Anzeigen der Bilder.
-- O-5: Bilder dürfen feste Farbwerte verwenden.
-- B: Neue Taste Leertaste in der Tabelle der Bedienung.
-- V-4: Gilt nicht für Bilddateien, für sie gilt G-2.
-- M-1: Neuer Typ "Bilddatei".
-- Glossar: Neuer Begriff "Bilddatei". "Binärdatei" schließt Bilddateien aus.
-- Bekannte Grenzen: HEIC, SVG und PDF werden nicht als Bild angezeigt.
-
-Entscheidung: Das Bild erscheint im Terminal (G-3), nicht über Quick Look.
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

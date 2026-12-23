@@ -5,7 +5,9 @@ edition = "2024"
 
 [dependencies]
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
 ratatui = "0.30.2"
+ratatui-image = { version = "12.0.0", default-features = false, features = ["crossterm"] }
 signal-hook = "0.4.6"
 syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-onig"] }
 two-face = "0.5.3"

@@ -34,5 +34,9 @@ Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Date
 **Archiv**:
 Eine ZIP-Datei. Die Vorschau listet ihren Inhalt auf, bearbeiten lässt sie sich nicht.
 
+**Bilddatei**:
+Eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF, unabhängig von der Dateiendung. Das Bild selbst erscheint nur im Vollbild.
+_Vermeiden_: Grafik, Foto
+
 **Binärdatei**:
-Jede lesbare Datei, die weder Textdatei noch Archiv ist. Die Vorschau zeigt nur einen Hinweis. Nicht lesbare Dateien sind keine Binärdateien, ihr Typ lautet nur "Datei".
+Jede lesbare Datei, die weder Textdatei noch Archiv noch Bilddatei ist. Die Vorschau zeigt nur einen Hinweis. Nicht lesbare Dateien sind keine Binärdateien, ihr Typ lautet nur "Datei".
