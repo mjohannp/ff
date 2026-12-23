@@ -202,7 +202,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Vollbild-Vorschau für Textdateien
 
-- Status: Entwurf
+- Status: Freigegeben
 - Ziel: Textdateien ohne Editor in voller Breite und ohne Umbruch lesen.
 - Zielversion: 0.3.0
 - Anforderungen:
@@ -221,14 +221,13 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 | T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben keine Wirkung. |
 | T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. |
 | T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
+| T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
 
 - Geänderte Anforderungen:
   - B-14: Die Leertaste gilt auch für Textdateien.
   - G-3: "Bei anderen Einträgen" schließt Textdateien nicht mehr ein.
-  - G-11: Der Hinweis "Leertaste: Vollbild-Vorschau" steht bei allen Textdateien im Rahmen, nicht nur bei SVG-Dateien.
-- Offene Fragen:
-  - Seitliche Schrittweite: 1 Spalte (Entwurf) oder 4 Spalten, die bei langen Zeilen schneller sind?
-  - Ladegrenze: 256 KB wie in der Vorschau (Entwurf) oder die ganze Datei? Ohne Grenze kann der Sprung ans Textende großer Dateien die Bedienung spürbar blockieren, weil das Highlighting die Datei bis dorthin durchlaufen muss.
+  - G-11: Der Hinweis "Leertaste: Vollbild-Vorschau" steht bei allen Textdateien im Rahmen, nicht nur bei SVG-Dateien. Reicht die Breite nicht für Hinweis und Prozentangabe (O-6), entfällt der Hinweis.
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
