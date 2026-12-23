@@ -148,7 +148,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Einträge suchen
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: In langen Verzeichnissen ist ein Eintrag mit wenigen Tasten erreichbar.
 
 Neue Anforderungen:
@@ -163,16 +163,14 @@ Neue Anforderungen:
 | S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, x und /. Alle übrigen Tasten haben keine Wirkung. |
 | S-7 | Gibt es keinen Treffer oder ist der Suchtext leer, steht die Auswahl dort, wo sie vor der Suche stand. Ohne Treffer zeigt die Eingabezeile zusätzlich "Kein Treffer". |
 | S-8 | Nach der Eingabe springt n zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
-| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche oder zum Beenden erhalten, auch nach einem Verzeichniswechsel. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es noch keinen, zeigt n eine Meldung. |
+| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche, zum Verzeichniswechsel oder zum Beenden erhalten. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es keinen, zeigt n eine Meldung. |
 
 Geänderte Anforderungen:
 
 - O-2: Die Tastenhilfe enthält zusätzlich "/ Suchen". Damit sie in 80 Spalten passt, entfällt dort "↑↓ Auswahl".
 - Bekannte Grenzen: "Suche" wird ersetzt durch "Suche in Unterverzeichnissen und Dateiinhalten".
 
-Offene Fragen:
-
-1. Soll der Suchtext an beliebiger Stelle im Namen stehen dürfen (wie in S-3) oder nur am Anfang?
+Entscheidung: Der Suchtext darf an beliebiger Stelle im Namen stehen (S-3).
 
 Vorlage für neue Einträge:
 
