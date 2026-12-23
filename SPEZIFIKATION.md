@@ -146,7 +146,33 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Einträge suchen
+
+- Status: Entwurf
+- Ziel: In langen Verzeichnissen ist ein Eintrag mit wenigen Tasten erreichbar.
+
+Neue Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| S-1 | Die Taste / öffnet die Sucheingabe. Sie ersetzt die Tastenhilfe und zeigt "/" und den bisher eingegebenen Suchtext. |
+| S-2 | Schon während der Eingabe springt die Auswahl zum ersten Treffer von oben. Beispiel: "/Dow" springt zu "Downloads". |
+| S-3 | Ein Eintrag ist ein Treffer, wenn sein Name den Suchtext an beliebiger Stelle enthält. Groß- und Kleinschreibung spielt keine Rolle. Umlaute werden unabhängig von ihrer Speicherform gefunden, da macOS sie teils in zwei Zeichen zerlegt. `..` ist nie ein Treffer. |
+| S-4 | Gesucht wird nur im aktuellen Verzeichnis, nicht in Unterverzeichnissen und nicht in Dateiinhalten. |
+| S-5 | Enter beendet die Eingabe und behält die Auswahl, ohne den Eintrag zu öffnen. Esc bricht ab und stellt die Auswahl von vor der Suche wieder her. Die Rücktaste löscht das letzte Zeichen. Ctrl+C beendet `ff`. |
+| S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, x und /. Alle übrigen Tasten haben keine Wirkung. |
+| S-7 | Gibt es keinen Treffer oder ist der Suchtext leer, steht die Auswahl dort, wo sie vor der Suche stand. Ohne Treffer zeigt die Eingabezeile zusätzlich "Kein Treffer". |
+| S-8 | Nach der Eingabe springt n zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
+| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche oder zum Beenden erhalten, auch nach einem Verzeichniswechsel. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es noch keinen, zeigt n eine Meldung. |
+
+Geänderte Anforderungen:
+
+- O-2: Die Tastenhilfe enthält zusätzlich "/ Suchen". Damit sie in 80 Spalten passt, entfällt dort "↑↓ Auswahl".
+- Bekannte Grenzen: "Suche" wird ersetzt durch "Suche in Unterverzeichnissen und Dateiinhalten".
+
+Offene Fragen:
+
+1. Soll der Suchtext an beliebiger Stelle im Namen stehen dürfen (wie in S-3) oder nur am Anfang?
 
 Vorlage für neue Einträge:
 
