@@ -178,7 +178,24 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Editor über `$EDITOR` wählen
+
+- Status: Entwurf
+- Ziel: Textdateien öffnen sich im bevorzugten Editor.
+
+Neue Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| A-6 | Ist die Umgebungsvariable `$EDITOR` gesetzt, öffnet `ff` Textdateien mit dem dort eingetragenen Befehl. Ist sie nicht gesetzt oder leer, startet `vi`. `$VISUAL` wird nicht beachtet. |
+| A-7 | Der Befehl darf Zusätze enthalten, zum Beispiel `code --wait`. Er wird wie bei `git` von der Shell ausgewertet, Pfade mit Leerzeichen müssen also in Anführungszeichen stehen. |
+
+Geänderte Anforderungen:
+
+- A-5: Startet der Editor nicht, nennt die Meldung den eingetragenen Befehl. `ff` weicht dann nicht auf `vi` aus, damit ein Tippfehler auffällt.
+- R-3: `vi` muss nur im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist.
+- Zweck, B-3, A-1, A-2, A-4 und L-12: "`vi`" wird durch "der Editor" ersetzt.
+- Bekannte Grenzen: Der Punkt zum fest eingestellten Editor entfällt.
 
 Vorlage für neue Einträge:
 
