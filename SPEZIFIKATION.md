@@ -15,7 +15,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 
 ## Zweck
 
-`ff` gibt im Terminal einen schnellen Überblick über eine Verzeichnisstruktur. Die Bedienung erfolgt über die Tastatur, die Optik folgt dem Norton Commander. `ff` selbst verändert Dateien nur durch bestätigtes Löschen, zum Bearbeiten startet es `vi`.
+`ff` gibt im Terminal einen schnellen Überblick über eine Verzeichnisstruktur. Die Bedienung erfolgt über die Tastatur, die Optik folgt dem Norton Commander. `ff` selbst verändert Dateien nur durch bestätigtes Löschen, zum Bearbeiten startet es einen Editor.
 
 ## Rahmenbedingungen
 
@@ -23,7 +23,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 |---|---|
 | R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Bilder liest `image`, `ratatui-image` zeigt sie an. Die Sprachdefinitionen sind in `ff` eingebettet. |
 | R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
-| R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen. |
+| R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist. |
 | R-4 | Es gibt keine Konfigurationsdatei. Einziger Startparameter ist `--dry-run` (siehe [Löschen](#löschen)). Bei jedem anderen Parameter startet `ff` nicht, sondern gibt eine Fehlermeldung aus, damit ein Tippfehler nicht unbemerkt zum echten Löschen führt. |
 | R-5 | Die Oberfläche ist deutsch. Fehlertexte des Betriebssystems erscheinen unverändert. |
 
@@ -55,7 +55,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 |---|---|---|
 | B-1 | Pfeil auf/ab | Bewegt die Auswahl um einen Eintrag. Am Anfang und Ende bleibt sie stehen. |
 | B-2 | Enter auf Verzeichnis | Wechselt in das Verzeichnis. |
-| B-3 | Enter auf Textdatei | Öffnet die Datei in `vi` (siehe [Bearbeiten](#bearbeiten)). |
+| B-3 | Enter auf Textdatei | Öffnet die Datei im Editor (siehe [Bearbeiten](#bearbeiten)). |
 | B-4 | Enter auf anderem Eintrag | Keine Wirkung. |
 | B-5 | Esc oder Enter auf `..` | Wechselt in das übergeordnete Verzeichnis und wählt dort das verlassene Verzeichnis aus. In `/` hat Esc keine Wirkung. |
 | B-6 | Bild auf/ab | Scrollt die Vorschau um eine Seite mit einer Zeile Überlappung, höchstens bis zum Anfang oder Ende. |
@@ -141,11 +141,13 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 
 | Kennung | Anforderung |
 |---|---|
-| A-1 | Nur Textdateien lassen sich bearbeiten. `vi` öffnet immer die vollständige Datei, auch wenn die Vorschau gekürzt ist. |
-| A-2 | `ff` übergibt das Terminal an `vi` und übernimmt es nach dessen Ende wieder. Das Arbeitsverzeichnis von `vi` ist das aktuelle Verzeichnis. |
+| A-1 | Nur Textdateien lassen sich bearbeiten. Der Editor öffnet immer die vollständige Datei, auch wenn die Vorschau gekürzt ist. |
+| A-2 | `ff` übergibt das Terminal an den Editor und übernimmt es nach dessen Ende wieder. Das Arbeitsverzeichnis des Editors ist das aktuelle Verzeichnis. |
 | A-3 | Danach liest `ff` das Verzeichnis neu und behält Auswahl und Scrollposition bei. Existiert die Datei nicht mehr, gilt B-9. |
-| A-4 | Ctrl+C in einem aus `vi` gestarteten Befehl beendet `ff` nicht. |
-| A-5 | Startet `vi` nicht, zeigt `ff` eine Meldung und läuft weiter. |
+| A-4 | Ctrl+C im Editor oder einem daraus gestarteten Befehl beendet `ff` nicht. |
+| A-5 | Startet der Editor nicht, nennt eine Meldung den Befehl und `ff` läuft weiter. Auf `vi` weicht `ff` dann nicht aus, damit ein Tippfehler in `$EDITOR` auffällt. |
+| A-6 | Ist die Umgebungsvariable `$EDITOR` gesetzt, öffnet `ff` Textdateien mit dem dort eingetragenen Befehl. Ist sie nicht gesetzt oder leer, startet `vi`. `$VISUAL` wird nicht beachtet. |
+| A-7 | Der Befehl darf Zusätze enthalten, zum Beispiel `code --wait`. Er wird wie bei `git` von der Shell ausgewertet, Pfade mit Leerzeichen müssen also in Anführungszeichen stehen. |
 
 ## Löschen
 
@@ -162,7 +164,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | L-9 | Danach liest `ff` das Verzeichnis neu. Ausgewählt ist der Eintrag, der an die Stelle des gelöschten rückt, sonst der letzte. |
 | L-10 | `ff --dry-run` startet den Testlauf. Rückfrage und Tasten sind gleich, Enter löscht aber nichts. Stattdessen listet die Vorschau alle Pfade in der Reihenfolge auf, in der sie gelöscht würden. Bild auf/ab scrollt die Liste, jede andere Taste schließt sie und wirkt wie gewohnt. |
 | L-11 | Im Testlauf steht dauerhaft "Testlauf" in der untersten Zeile, auch in Rückfrage und Meldungen. |
-| L-12 | Der Testlauf betrifft nur das Löschen. In `vi` gespeicherte Änderungen sind echt. Ob die Rechte zum Löschen ausreichen, prüft er nicht. |
+| L-12 | Der Testlauf betrifft nur das Löschen. Im Editor gespeicherte Änderungen sind echt. Ob die Rechte zum Löschen ausreichen, prüft er nicht. |
 
 ## Bekannte Grenzen
 
@@ -170,7 +172,6 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 - Kopieren, Verschieben, Umbenennen und Anlegen von Einträgen gibt es nicht.
 - Suche in Unterverzeichnissen und Dateiinhalten, Filter und wählbare Sortierung gibt es nicht.
-- Der Editor ist fest auf `vi` eingestellt, `$EDITOR` wird nicht beachtet.
 - Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
 - Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
 - Von Archiven werden nur ZIP-Dateien unterstützt.
@@ -178,24 +179,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Editor über `$EDITOR` wählen
-
-- Status: Freigegeben (23.12.2026)
-- Ziel: Textdateien öffnen sich im bevorzugten Editor.
-
-Neue Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| A-6 | Ist die Umgebungsvariable `$EDITOR` gesetzt, öffnet `ff` Textdateien mit dem dort eingetragenen Befehl. Ist sie nicht gesetzt oder leer, startet `vi`. `$VISUAL` wird nicht beachtet. |
-| A-7 | Der Befehl darf Zusätze enthalten, zum Beispiel `code --wait`. Er wird wie bei `git` von der Shell ausgewertet, Pfade mit Leerzeichen müssen also in Anführungszeichen stehen. |
-
-Geänderte Anforderungen:
-
-- A-5: Startet der Editor nicht, nennt die Meldung den eingetragenen Befehl. `ff` weicht dann nicht auf `vi` aus, damit ein Tippfehler auffällt.
-- R-3: `vi` muss nur im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist.
-- Zweck, B-3, A-1, A-2, A-4 und L-12: "`vi`" wird durch "der Editor" ersetzt.
-- Bekannte Grenzen: Der Punkt zum fest eingestellten Editor entfällt.
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

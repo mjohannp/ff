@@ -2,6 +2,7 @@ mod archive;
 mod browser;
 mod delete;
 mod details;
+mod editor;
 mod entry;
 mod highlight;
 mod picture;
@@ -10,9 +11,11 @@ mod search;
 mod ui;
 
 use std::{
-    env, io,
+    env,
+    ffi::OsStr,
+    io,
     path::Path,
-    process::{self, Command},
+    process,
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -27,7 +30,6 @@ use ratatui::{
     },
 };
 
-const EDITOR: &str = "vi";
 const DRY_RUN: &str = "--dry-run";
 
 fn main() -> io::Result<()> {
@@ -42,7 +44,7 @@ fn main() -> io::Result<()> {
         dry_run = true;
     }
     let mut browser = Browser::new(env::current_dir()?, dry_run)?;
-    // Ctrl+C in einem aus vi gestarteten Befehl darf den Dateimanager nicht beenden.
+    // Ctrl+C im Editor oder einem daraus gestarteten Befehl darf den Dateimanager nicht beenden.
     signal_hook::flag::register(
         signal_hook::consts::SIGINT,
         Arc::new(AtomicBool::new(false)),
@@ -115,10 +117,14 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
             KeyCode::Esc => browser.go_up(),
             KeyCode::Enter => {
                 if let Some(path) = browser.open_selected() {
-                    let outcome = edit(terminal, &path, &browser.directory)?;
+                    let editor = editor::choose(env::var_os("EDITOR"));
+                    let outcome = edit(terminal, &editor, &path, &browser.directory)?;
                     browser.reload();
                     if let Err(e) = outcome {
-                        browser.message = Some(format!("{EDITOR} startet nicht: {e}"));
+                        browser.message = Some(format!(
+                            "Editor \"{}\" startet nicht: {e}",
+                            editor.to_string_lossy()
+                        ));
                     }
                 }
             }
@@ -189,16 +195,13 @@ fn wait_for_close() -> io::Result<Option<Closed>> {
 /// Äußerer Fehler: Terminal defekt. Innerer Fehler: Editor nicht startbar.
 fn edit(
     terminal: &mut DefaultTerminal,
+    editor: &OsStr,
     file: &Path,
     directory: &Path,
 ) -> io::Result<io::Result<()>> {
     disable_raw_mode()?;
     execute!(io::stdout(), LeaveAlternateScreen, Show)?;
-    let outcome = Command::new(EDITOR)
-        .arg(file)
-        .current_dir(directory)
-        .status()
-        .map(|_| ());
+    let outcome = editor::open(editor, file, directory);
     enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen)?;
     terminal.clear()?;

@@ -4,7 +4,7 @@
 
 ## Installation
 
-Voraussetzung: Rust (cargo) und `vi`.
+Voraussetzung: Rust (cargo) und ein Editor, ohne `$EDITOR` ist das `vi`.
 
 ```sh
 cargo install --path .
@@ -17,7 +17,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Taste | Wirkung |
 |---|---|
 | Pfeil auf/ab | Auswahl bewegen |
-| Enter | In das Verzeichnis wechseln oder Textdatei in `vi` öffnen |
+| Enter | In das Verzeichnis wechseln oder Textdatei im Editor öffnen |
 | Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
 | Leertaste | Bilddatei im Vollbild anzeigen, Leertaste oder Esc schließt es |
@@ -36,6 +36,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 - Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.
 - Verzeichnisse werden mit ihrem gesamten Inhalt gelöscht, bei Links nur der Link. Einen Papierkorb gibt es nicht.
 - `ff --dry-run` startet einen Testlauf: Statt zu löschen, zeigt die Vorschau, welche Pfade gelöscht würden.
+- Textdateien öffnen sich im Editor aus `$EDITOR`, sonst in `vi`. Editoren mit eigenem Fenster brauchen einen Zusatz zum Warten, zum Beispiel `export EDITOR="code --wait"`.
 - Die Vorschau lädt höchstens die ersten 256 KB einer Datei.
 
 ## Autor
