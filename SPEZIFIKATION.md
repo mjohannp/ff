@@ -122,7 +122,31 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Syntax-Highlighting in der Vorschau
+
+- Status: Entwurf
+- Ziel: Quellcode ist in der Vorschau schneller zu erfassen.
+
+Neue Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| V-10 | Erkennt `ff` bei einer Textdatei die Sprache, zeigt die Vorschau den Inhalt mit Syntax-Highlighting. Text, Umbruch und Scrollen bleiben unverändert. |
+| V-11 | Die Sprache ergibt sich aus Dateiname oder Dateiendung, ersatzweise aus der ersten Zeile (z. B. `#!/bin/bash`). Ohne Treffer bleibt die Vorschau ohne Highlighting. |
+| V-12 | Farben: Schlüsselwörter blau, Zeichenketten grün, Zahlen und Konstanten magenta, Typen und Funktionsnamen cyan, Kommentare matt. Alles andere erscheint in der Textfarbe des Terminals. Der Hintergrund bleibt unverändert. |
+| V-13 | Das Highlighting reicht nur bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. Bei einer Datei mit 256 KB und normalen Zeilenlängen erscheint die erste Seite in höchstens 100 ms (Release-Build). |
+| V-14 | Ab der ersten Zeile mit mehr als 5.000 Zeichen entfällt das Highlighting für den Rest der Datei, damit z. B. minimiertes JavaScript die Bedienung nicht blockiert. |
+| V-15 | Schlägt das Highlighting fehl, erscheint der Text ohne Highlighting und ohne Meldung. |
+
+Geänderte Anforderungen:
+
+- R-1: Ergänzt um `syntect` für das Highlighting und `two-face` für die Sprachdefinitionen. Die Definitionen sind in `ff` eingebettet.
+- O-5: Neben den Standardfarben für Text und Hintergrund sind für das Highlighting die ANSI-Farben des Terminals erlaubt. Feste Farbwerte bleiben ausgeschlossen.
+
+Offene Fragen:
+
+1. Welche Dateien erhalten Highlighting: (a) alle erkannten Formate, auch Markdown, JSON und TOML (Empfehlung), oder (b) nur Programmiersprachen? V-10 und V-11 gehen von (a) aus.
+2. Sind die Grenzwerte in V-13 (100 ms) und V-14 (5.000 Zeichen) passend? Es sind Vorschläge, noch keine Messwerte.
 
 Vorlage für neue Einträge:
 
