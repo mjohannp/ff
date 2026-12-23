@@ -115,7 +115,7 @@ Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächst
 | G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. Sind die Kopfdaten beschädigt, gilt sie als Binärdatei. |
 | G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
 | G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
-| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Zu große Bilder werden verkleinert, kleine nicht vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
+| G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Es wird so skaliert, dass es das Fenster in Breite oder Höhe ausfüllt, aber höchstens auf das Doppelte vergrößert. Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
 | G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
 | G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
 | G-7 | Unterstützt das Terminal ein Bildprotokoll (iTerm2, Kitty oder Sixel), erscheint das Bild in voller Qualität, sonst grob aus farbigen Halbblöcken. |
