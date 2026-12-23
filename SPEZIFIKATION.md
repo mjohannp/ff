@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.2.0
+Version: 0.3.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -77,7 +77,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | B-7 | q, Ctrl+C | Beendet `ff`. |
 | B-12 | / | Öffnet die Sucheingabe (siehe [Suchen](#suchen)). |
 | B-13 | n | Springt zum nächsten Treffer. |
-| B-14 | Leertaste | Zeigt eine Bilddatei oder SVG-Datei im Vollbild (siehe [Bilder](#bilder)). |
+| B-14 | Leertaste | Zeigt eine Bilddatei, SVG-Datei oder andere Textdatei im Vollbild (siehe [Bilder](#bilder) und [Texte im Vollbild](#texte-im-vollbild)). |
 | B-11 | x | Löscht die Auswahl nach Rückfrage (siehe [Löschen](#löschen)). |
 
 | Kennung | Anforderung |
@@ -129,7 +129,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 |---|---|
 | G-1 | Eine Bilddatei ist eine Datei im Format PNG, JPEG, GIF, WebP, BMP oder TIFF. `ff` erkennt sie am Inhalt, nicht an der Dateiendung. Sind die Kopfdaten beschädigt, gilt sie als Binärdatei. |
 | G-2 | Ist eine Bilddatei ausgewählt, zeigt die Vorschau Format, Abmessungen in Pixeln und Dateigröße, darunter den Hinweis "Leertaste: Vollbild-Vorschau". Das Bild selbst wird dafür nicht geladen. |
-| G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Bei anderen Einträgen hat die Leertaste keine Wirkung. |
+| G-3 | Die Leertaste zeigt das Bild im gesamten Terminalfenster. Nur die unterste Zeile bleibt für Dateiname und Tasten reserviert. Für Textdateien gilt T-1, bei allen übrigen Einträgen hat die Leertaste keine Wirkung. |
 | G-4 | Das Bild ist zentriert und behält sein Seitenverhältnis. Es wird so skaliert, dass es das Fenster in Breite oder Höhe ausfüllt, aber höchstens auf das Doppelte vergrößert (Ausnahme: G-13). Die in Fotos gespeicherte Drehung wird berücksichtigt. Bei GIF erscheint das erste Bild. |
 | G-5 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben im Vollbild keine Wirkung. |
 | G-6 | Ändert sich die Fenstergröße, wird das Bild neu eingepasst. |
@@ -137,11 +137,29 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | G-8 | Während des Ladens steht "Bild wird geladen" in der untersten Zeile. Solange ist die Bedienung blockiert. |
 | G-9 | Lässt sich das Bild nicht laden, kehrt `ff` zur normalen Ansicht zurück und zeigt eine Meldung mit dem Fehler. |
 | G-10 | Eine SVG-Datei ist eine Textdatei mit der Endung `.svg` (Groß- und Kleinschreibung egal). Die Vorschau zeigt weiterhin ihren Quelltext, Enter öffnet sie weiterhin im Editor. |
-| G-11 | Bei SVG-Dateien steht unten links im Rahmen der Vorschau der Hinweis "Leertaste: Vollbild-Vorschau". |
+| G-11 | Bei allen Textdateien, auch SVG-Dateien, steht unten links im Rahmen der Vorschau der Hinweis "Leertaste: Vollbild-Vorschau". Reicht die Breite nicht für Hinweis und Prozentangabe (O-6), entfällt der Hinweis. |
 | G-12 | Die Leertaste zeigt das gezeichnete Bild im Vollbild. G-3 und G-5 bis G-9 gelten unverändert. |
 | G-13 | Das Bild wird passend zum Fenster gezeichnet und füllt es immer in Breite oder Höhe aus. Es bleibt dabei scharf, auch nach einer Änderung der Fenstergröße. |
 | G-14 | Der Hintergrund des Bildes ist weiß, damit dunkle Zeichnungen ohne eigenen Hintergrund auf schwarzen Terminals sichtbar sind. |
 | G-15 | Text wird mit den installierten Schriften gezeichnet. Animationen und Skripte werden nicht ausgeführt, verknüpfte Dateien und Internetadressen nicht geladen. |
+
+## Texte im Vollbild
+
+| Kennung | Anforderung |
+|---|---|
+| T-1 | Die Leertaste zeigt eine Textdatei im gesamten Terminalfenster, beginnend am Textanfang. Die unterste Zeile bleibt für Dateiname, Position und Tasten reserviert. SVG-Dateien erscheinen weiterhin als Bild (G-12). |
+| T-2 | Zeilen werden nicht umgebrochen. Was rechts über das Fenster hinausgeht, wird abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
+| T-3 | Das Syntax-Highlighting entspricht der Vorschau (V-10 bis V-12, V-14 und V-15). Es reicht bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. |
+| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um eine Spalte. Einen Cursor gibt es nicht. |
+| T-5 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) scrollt um eine Seite mit einer Zeile Überlappung. |
+| T-6 | Pos1 (MacBook: fn+Pfeil links) springt zum Textanfang, Ende (MacBook: fn+Pfeil rechts) zum Textende. Beide setzen die seitliche Position auf die erste Spalte zurück. |
+| T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
+| T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
+| T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
+| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben keine Wirkung. |
+| T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. |
+| T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
+| T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
 
 ## Metadaten
 
@@ -200,34 +218,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Vollbild-Vorschau für Textdateien
-
-- Status: Freigegeben
-- Ziel: Textdateien ohne Editor in voller Breite und ohne Umbruch lesen.
-- Zielversion: 0.3.0
-- Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| T-1 | Die Leertaste zeigt eine Textdatei im gesamten Terminalfenster, beginnend am Textanfang. Die unterste Zeile bleibt für Dateiname, Position und Tasten reserviert. SVG-Dateien erscheinen weiterhin als Bild (G-12). |
-| T-2 | Zeilen werden nicht umgebrochen. Was rechts über das Fenster hinausgeht, wird abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
-| T-3 | Das Syntax-Highlighting entspricht der Vorschau (V-10 bis V-12, V-14 und V-15). Es reicht bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. |
-| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um eine Spalte. Einen Cursor gibt es nicht. |
-| T-5 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) scrollt um eine Seite mit einer Zeile Überlappung. |
-| T-6 | Pos1 (MacBook: fn+Pfeil links) springt zum Textanfang, Ende (MacBook: fn+Pfeil rechts) zum Textende. Beide setzen die seitliche Position auf die erste Spalte zurück. |
-| T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
-| T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
-| T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
-| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben keine Wirkung. |
-| T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. |
-| T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
-| T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
-
-- Geänderte Anforderungen:
-  - B-14: Die Leertaste gilt auch für Textdateien.
-  - G-3: "Bei anderen Einträgen" schließt Textdateien nicht mehr ein.
-  - G-11: Der Hinweis "Leertaste: Vollbild-Vorschau" steht bei allen Textdateien im Rahmen, nicht nur bei SVG-Dateien. Reicht die Breite nicht für Hinweis und Prozentangabe (O-6), entfällt der Hinweis.
-- Offene Fragen: keine
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

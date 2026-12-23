@@ -20,11 +20,19 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Enter | In das Verzeichnis wechseln oder Textdatei im Editor öffnen |
 | Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
-| Leertaste | Bilddatei oder SVG-Datei im Vollbild anzeigen, Leertaste oder Esc schließt es |
+| Leertaste | Textdatei, Bilddatei oder SVG-Datei im Vollbild anzeigen, Leertaste oder Esc schließt es |
 | / | Eintrag suchen: springt beim Tippen zum ersten Treffer, Enter behält ihn, Esc bricht ab |
 | n | Zum nächsten Treffer springen |
 | x | Auswahl nach Rückfrage endgültig löschen (Enter löscht, Esc bricht ab) |
 | q, Ctrl+C | Beenden |
+
+Im Vollbild einer Textdatei:
+
+| Taste | Wirkung |
+|---|---|
+| Pfeiltasten | Zeilenweise und seitlich scrollen |
+| Bild auf/ab (MacBook: fn+Pfeil auf/ab) | Seitenweise scrollen |
+| Pos1/Ende (MacBook: fn+Pfeil links/rechts) | Zum Textanfang oder Textende springen |
 
 ## Verhalten
 

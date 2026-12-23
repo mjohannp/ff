@@ -13,6 +13,7 @@ use crate::{
     entry::{Entry, read_directory},
     picture::is_svg,
     preview::{Preview, Progress, Row},
+    reader::Reader,
     search::Query,
 };
 
@@ -104,16 +105,24 @@ impl Browser {
         }
     }
 
-    /// Pfad der Auswahl, wenn sie sich im Vollbild anzeigen lässt.
+    /// Pfad der Auswahl, wenn sie sich im Vollbild als Bild anzeigen lässt.
     pub fn selected_picture(&self) -> Option<PathBuf> {
         (matches!(self.preview, Some(Preview::Picture(_))) || self.is_svg_selected())
             .then(|| self.selected().map(|entry| entry.path.clone()))
             .flatten()
     }
 
-    pub fn is_svg_selected(&self) -> bool {
+    /// Vollbild der Auswahl, wenn sie eine Textdatei ist.
+    pub fn read_selected(&mut self) -> Option<Reader<'_>> {
+        Reader::new(self.preview.as_mut()?)
+    }
+
+    pub fn is_text_selected(&self) -> bool {
         self.preview.as_ref().is_some_and(Preview::is_text)
-            && self.selected().is_some_and(|entry| is_svg(&entry.path))
+    }
+
+    fn is_svg_selected(&self) -> bool {
+        self.is_text_selected() && self.selected().is_some_and(|entry| is_svg(&entry.path))
     }
 
     pub fn go_up(&mut self) {
@@ -424,6 +433,21 @@ mod tests {
     }
 
     #[test]
+    fn fullscreen_leaves_the_preview_unchanged() {
+        let (_root, mut browser) = sample();
+        assert!(browser.read_selected().is_none());
+        browser.move_selection(3);
+        browser.preview_rows(3, 10);
+        browser.scroll_preview(1);
+        let mut reader = browser.read_selected().unwrap();
+        reader.visible(80, 20);
+        reader.jump_to_end();
+        reader.visible(80, 20);
+        assert_eq!(browser.scroll, 9);
+        assert_eq!(browser.preview_rows(3, 10)[0].text, "Zei");
+    }
+
+    #[test]
     fn deletes_only_after_confirmation_and_selects_the_next_entry() {
         let (root, mut browser) = sample();
         browser.request_deletion();
@@ -543,6 +567,7 @@ mod tests {
         assert_eq!(browser.details.as_ref().unwrap()[0].1, "SVG-Datei");
         browser.move_selection(1);
         assert_eq!(browser.selected_picture(), None);
+        assert!(browser.read_selected().is_some());
     }
 
     #[test]

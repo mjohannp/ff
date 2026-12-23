@@ -7,6 +7,7 @@ mod entry;
 mod highlight;
 mod picture;
 mod preview;
+mod reader;
 mod search;
 mod ui;
 
@@ -24,11 +25,12 @@ use ratatui::{
     DefaultTerminal,
     crossterm::{
         cursor::Show,
-        event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
+        event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers},
         execute,
         terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     },
 };
+use reader::Reader;
 
 const DRY_RUN: &str = "--dry-run";
 
@@ -105,6 +107,14 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                             browser.message = Some(format!("Bild lässt sich nicht laden: {error}"));
                         }
                     }
+                } else {
+                    let dry_run = browser.dry_run;
+                    let name = browser.selected().map_or(String::new(), |e| e.name.clone());
+                    if let Some(reader) = browser.read_selected()
+                        && let Closed::Quit = show_text(terminal, reader, &name, dry_run)?
+                    {
+                        return Ok(());
+                    }
                 }
             }
             KeyCode::Char('/') => browser.start_search(),
@@ -150,7 +160,7 @@ fn show_picture(terminal: &mut DefaultTerminal, path: &Path, dry_run: bool) -> i
     // Fragt das Terminal nach Bildprotokoll und Zeichengröße, die sich seit dem letzten Bild ändern kann.
     let picker = picture::query_terminal();
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let text = format!("Leertaste Zurück  q Beenden  {name}");
+    let text = format!("{}  {name}", ui::FULLSCREEN_KEYS);
 
     let closed = loop {
         let [area, _] = ui::split_status(terminal.size()?.into());
@@ -173,19 +183,58 @@ fn show_picture(terminal: &mut DefaultTerminal, path: &Path, dry_run: bool) -> i
     Ok(closed)
 }
 
+/// Zeigt eine Textdatei im Vollbild, bis es geschlossen wird.
+fn show_text(
+    terminal: &mut DefaultTerminal,
+    mut reader: Reader,
+    name: &str,
+    dry_run: bool,
+) -> io::Result<Closed> {
+    loop {
+        terminal.draw(|frame| ui::draw_text(frame, &mut reader, name, dry_run))?;
+        let Event::Key(key) = event::read()? else {
+            continue;
+        };
+        if key.kind == KeyEventKind::Release {
+            continue;
+        }
+        if let Some(closed) = closed_by(key) {
+            return Ok(closed);
+        }
+        match key.code {
+            KeyCode::Up => reader.scroll_lines(-1),
+            KeyCode::Down => reader.scroll_lines(1),
+            KeyCode::Left => reader.scroll_columns(-1),
+            KeyCode::Right => reader.scroll_columns(1),
+            KeyCode::PageUp => reader.scroll_pages(-1),
+            KeyCode::PageDown => reader.scroll_pages(1),
+            KeyCode::Home => reader.jump_to_start(),
+            KeyCode::End => reader.jump_to_end(),
+            _ => {}
+        }
+    }
+}
+
+/// Tasten, die jedes Vollbild schließen.
+fn closed_by(key: KeyEvent) -> Option<Closed> {
+    match key.code {
+        KeyCode::Char(' ') | KeyCode::Esc => Some(Closed::Back),
+        KeyCode::Char('q') => Some(Closed::Quit),
+        KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => Some(Closed::Quit),
+        _ => None,
+    }
+}
+
 /// Liefert `None`, wenn sich die Fenstergröße geändert hat.
 fn wait_for_close() -> io::Result<Option<Closed>> {
     loop {
         match event::read()? {
             Event::Resize(..) => return Ok(None),
-            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
-                KeyCode::Char(' ') | KeyCode::Esc => return Ok(Some(Closed::Back)),
-                KeyCode::Char('q') => return Ok(Some(Closed::Quit)),
-                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    return Ok(Some(Closed::Quit));
+            Event::Key(key) if key.kind != KeyEventKind::Release => {
+                if let Some(closed) = closed_by(key) {
+                    return Ok(Some(closed));
                 }
-                _ => {}
-            },
+            }
             _ => {}
         }
     }

@@ -18,11 +18,14 @@ use crate::{
     details::ROW_COUNT,
     entry::sanitize,
     highlight::Token,
-    preview::{PICTURE_HINT, Row, RowStyle},
+    preview::{FULLSCREEN_HINT, Row, RowStyle},
+    reader::Reader,
 };
 
 /// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
+
+pub const FULLSCREEN_KEYS: &str = "Leertaste Zurück  q Beenden";
 
 const DRY_RUN_MODE: &str = " Testlauf ";
 
@@ -60,18 +63,46 @@ pub fn draw_picture(frame: &mut Frame, picture: Option<&Protocol>, text: &str, d
         );
         frame.render_widget(Image::new(picture), area);
     }
-    let mode = if dry_run { DRY_RUN_MODE } else { "" };
-    let [mode_area, text_area] =
-        Layout::horizontal([Constraint::Length(mode.width() as u16), Constraint::Fill(1)])
-            .areas(status);
-    frame.render_widget(
-        Paragraph::new(mode).style(Style::new().bold().reversed()),
-        mode_area,
-    );
+    let [text_area, _] = split_fullscreen_status(frame, status, dry_run, 0);
     frame.render_widget(
         Paragraph::new(format!(" {}", sanitize(text))).style(Style::new().dim()),
         text_area,
     );
+}
+
+/// Vollbild mit dem sichtbaren Ausschnitt einer Textdatei.
+pub fn draw_text(frame: &mut Frame, reader: &mut Reader, name: &str, dry_run: bool) {
+    let [main, status] = split_status(frame.area());
+    let rows = reader.visible(main.width as usize, main.height as usize);
+    let lines: Vec<Line> = rows.iter().map(preview_line).collect();
+    frame.render_widget(Paragraph::new(lines), main);
+
+    // Die Position bleibt auch in schmalen Fenstern sichtbar, gekürzt wird zuerst der Name.
+    let position = format!("  {} ", reader.position());
+    let [text_area, position_area] =
+        split_fullscreen_status(frame, status, dry_run, position.width() as u16);
+    let keys = format!(" {FULLSCREEN_KEYS}  ");
+    let name_width = (text_area.width as usize).saturating_sub(keys.width());
+    let text = format!("{keys}{}", shorten_left(&sanitize(name), name_width));
+    let dim = Style::new().dim();
+    frame.render_widget(Paragraph::new(text).style(dim), text_area);
+    frame.render_widget(Paragraph::new(position).style(dim), position_area);
+}
+
+/// Zeichnet die Kennung des Testlaufs und teilt den Rest: Text links, `suffix` Spalten rechts.
+fn split_fullscreen_status(frame: &mut Frame, area: Rect, dry_run: bool, suffix: u16) -> [Rect; 2] {
+    let mode = if dry_run { DRY_RUN_MODE } else { "" };
+    let [mode_area, text_area, suffix_area] = Layout::horizontal([
+        Constraint::Length(mode.width() as u16),
+        Constraint::Fill(1),
+        Constraint::Length(suffix),
+    ])
+    .areas(area);
+    frame.render_widget(
+        Paragraph::new(mode).style(Style::new().bold().reversed()),
+        mode_area,
+    );
+    [text_area, suffix_area]
 }
 
 /// Teilt die unterste Zeile ab.
@@ -178,12 +209,18 @@ fn draw_preview(frame: &mut Frame, browser: &mut Browser, area: Rect) {
         .map(preview_line)
         .collect();
 
-    if browser.is_svg_selected() {
-        block = block.title_bottom(format!(" {PICTURE_HINT} "));
+    let percent = if total > height {
+        format!(" {} % ", (scroll + height) * 100 / total)
+    } else {
+        String::new()
+    };
+    let hint = format!(" {FULLSCREEN_HINT} ");
+    // Die Prozentangabe hat Vorrang vor dem Hinweis.
+    if browser.is_text_selected() && hint.width() + percent.width() <= inner.width as usize {
+        block = block.title_bottom(hint);
     }
-    if total > height {
-        let percent = (scroll + height) * 100 / total;
-        block = block.title_bottom(Line::from(format!(" {percent} % ")).right_aligned());
+    if !percent.is_empty() {
+        block = block.title_bottom(Line::from(percent).right_aligned());
     }
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
@@ -246,5 +283,58 @@ fn text_style(style: RowStyle) -> Style {
         RowStyle::Directory => Style::new().bold(),
         RowStyle::Hidden => Style::new().dim(),
         RowStyle::Notice => Style::new().italic(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::{Terminal, backend::TestBackend};
+    use std::fs;
+
+    fn screen(width: u16, draw: impl FnOnce(&mut Frame)) -> Vec<String> {
+        let mut terminal = Terminal::new(TestBackend::new(width, 20)).unwrap();
+        terminal.draw(draw).unwrap();
+        let buffer = terminal.backend().buffer();
+        buffer
+            .content
+            .chunks(width as usize)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect())
+            .collect()
+    }
+
+    fn browser(root: &tempfile::TempDir) -> Browser {
+        fs::write(root.path().join("notizen.txt"), "Zeile\n".repeat(50)).unwrap();
+        Browser::new(root.path().to_path_buf(), false).unwrap()
+    }
+
+    #[test]
+    fn preview_offers_fullscreen_if_there_is_room() {
+        let root = tempfile::tempdir().unwrap();
+        let mut browser = browser(&root);
+        let wide = screen(80, |frame| draw(frame, &mut browser));
+        assert!(wide[18].contains("Leertaste: Vollbild-Vorschau"));
+        assert!(wide[18].contains("34 %"));
+        let narrow = screen(50, |frame| draw(frame, &mut browser));
+        assert!(!narrow[18].contains("Leertaste"));
+        assert!(narrow[18].contains("34 %"));
+    }
+
+    #[test]
+    fn text_fullscreen_shortens_the_name_before_the_position() {
+        let root = tempfile::tempdir().unwrap();
+        let mut browser = browser(&root);
+        let mut reader = browser.read_selected().unwrap();
+        let wide = screen(80, |frame| {
+            draw_text(frame, &mut reader, "notizen.txt", true);
+        });
+        assert!(wide[0].starts_with("Zeile "));
+        assert!(wide[19].starts_with(" Testlauf "));
+        assert!(wide[19].contains("notizen.txt"));
+        let narrow = screen(56, |frame| {
+            draw_text(frame, &mut reader, "notizen.txt", false);
+        });
+        assert!(narrow[19].contains("q Beenden  …"));
+        assert!(narrow[19].ends_with("Zeile 1-19 von 50 "));
     }
 }

@@ -29,7 +29,7 @@ Mit `--dry-run` gestartetes `ff`, das beim Löschen nur anzeigt, was gelöscht w
 _Vermeiden_: Simulation, Probelauf
 
 **Textdatei**:
-Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Dateiendung. Nur sie lässt sich bearbeiten.
+Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Dateiendung. Nur sie lässt sich bearbeiten. Im Vollbild erscheint sie ohne Umbruch.
 
 **SVG-Datei**:
 Eine Textdatei mit der Endung `.svg`. Sie lässt sich bearbeiten und im Vollbild als Bild anzeigen.

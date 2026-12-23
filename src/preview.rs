@@ -14,7 +14,7 @@ use crate::picture;
 
 /// Größere Dateien werden nur bis zu dieser Grenze geladen.
 pub const MAX_BYTES: usize = 256 * 1024;
-pub const PICTURE_HINT: &str = "Leertaste: Vollbild-Vorschau";
+pub const FULLSCREEN_HINT: &str = "Leertaste: Vollbild-Vorschau";
 const TAB_WIDTH: usize = 4;
 
 #[derive(Debug)]
@@ -87,12 +87,20 @@ impl Preview {
         matches!(self, Preview::Text { .. })
     }
 
+    /// Anzahl der geladenen Textzeilen, `None` bei allem außer Text.
+    pub fn line_count(&self) -> Option<usize> {
+        match self {
+            Preview::Text { content, .. } => Some(content.lines().count()),
+            _ => None,
+        }
+    }
+
     pub fn rows(&self, width: usize) -> Vec<Row> {
         match self {
             Preview::Notice(text) | Preview::Binary(text) => {
                 wrapped(text, width, RowStyle::Notice).collect()
             }
-            Preview::Picture(text) => [text, "", PICTURE_HINT]
+            Preview::Picture(text) => [text, "", FULLSCREEN_HINT]
                 .into_iter()
                 .flat_map(|line| wrapped(line, width, RowStyle::Notice))
                 .collect(),
@@ -283,7 +291,7 @@ fn wrapped_segments(
 }
 
 /// Verlängert den letzten Abschnitt bis `end` oder beginnt bei anderer Art einen neuen.
-fn extend_segments(segments: &mut Vec<Segment>, end: usize, token: Option<Token>) {
+pub fn extend_segments(segments: &mut Vec<Segment>, end: usize, token: Option<Token>) {
     match segments.last_mut() {
         Some(last) if last.1 == token => last.0 = end,
         _ => segments.push((end, token)),
