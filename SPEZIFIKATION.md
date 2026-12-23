@@ -130,7 +130,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Einträge löschen
 
-- Status: Entwurf
+- Status: Freigegeben (23.12.2026)
 - Ziel: Einträge lassen sich direkt in `ff` löschen. Ein Testlauf zeigt vorab gefahrlos, was gelöscht würde.
 
 Neue Anforderungen:
@@ -157,9 +157,7 @@ Geänderte Anforderungen:
 - Zweck: `ff` verändert Dateien nur noch durch bestätigtes Löschen selbst.
 - Bekannte Grenzen: "Löschen" entfällt in der Liste der fehlenden Funktionen.
 
-Offene Fragen:
-
-1. Endgültig löschen wie in L-4 oder in den Papierkorb verschieben?
+Entscheidung: Gelöscht wird endgültig (L-4), nicht in den Papierkorb.
 
 Vorlage für neue Einträge:
 
