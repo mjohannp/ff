@@ -1,5 +1,6 @@
 mod archive;
 mod browser;
+mod delete;
 mod details;
 mod entry;
 mod highlight;
@@ -9,7 +10,7 @@ mod ui;
 use std::{
     env, io,
     path::Path,
-    process::Command,
+    process::{self, Command},
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -25,9 +26,20 @@ use ratatui::{
 };
 
 const EDITOR: &str = "vi";
+const DRY_RUN: &str = "--dry-run";
 
 fn main() -> io::Result<()> {
-    let mut browser = Browser::new(env::current_dir()?)?;
+    let mut dry_run = false;
+    for argument in env::args_os().skip(1) {
+        // Ein Tippfehler darf nicht unbemerkt zum echten Löschen führen.
+        if argument != DRY_RUN {
+            eprintln!("Unbekannter Parameter: {}", argument.to_string_lossy());
+            eprintln!("Aufruf: ff [{DRY_RUN}]");
+            process::exit(2);
+        }
+        dry_run = true;
+    }
+    let mut browser = Browser::new(env::current_dir()?, dry_run)?;
     // Ctrl+C in einem aus vi gestarteten Befehl darf den Dateimanager nicht beenden.
     signal_hook::flag::register(
         signal_hook::consts::SIGINT,
@@ -48,10 +60,25 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
         if key.kind == KeyEventKind::Release {
             continue;
         }
+        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        if ctrl && key.code == KeyCode::Char('c') {
+            return Ok(());
+        }
+        if browser.deletion.is_some() {
+            match key.code {
+                KeyCode::Enter => browser.confirm_deletion(),
+                KeyCode::Esc => browser.deletion = None,
+                _ => {}
+            }
+            continue;
+        }
         browser.message = None;
+        if !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
+            browser.close_dry_run_list();
+        }
         match key.code {
             KeyCode::Char('q') => return Ok(()),
-            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return Ok(()),
+            KeyCode::Char('x') if !ctrl => browser.request_deletion(),
             KeyCode::Up => browser.move_selection(-1),
             KeyCode::Down => browser.move_selection(1),
             KeyCode::PageUp => browser.scroll_preview(-1),

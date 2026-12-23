@@ -24,6 +24,10 @@ _Vermeiden_: Anzeige, Viewer
 Angaben über die Auswahl statt ihres Inhalts: Typ, Größe oder Anzahl der Einträge, Änderungsdatum, Rechte.
 _Vermeiden_: Details, Eigenschaften, Info
 
+**Testlauf**:
+Mit `--dry-run` gestartetes `ff`, das beim Löschen nur anzeigt, was gelöscht würde.
+_Vermeiden_: Simulation, Probelauf
+
 **Textdatei**:
 Eine Datei, deren geladener Anfang als Text lesbar ist, unabhängig von der Dateiendung. Nur sie lässt sich bearbeiten.
 

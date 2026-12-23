@@ -13,6 +13,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
     browser::Browser,
+    delete::Deletion,
     details::ROW_COUNT,
     entry::sanitize,
     highlight::Token,
@@ -22,7 +23,7 @@ use crate::{
 /// Lässt der Verzeichnisliste mindestens sechs sichtbare Einträge.
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 
-const HELP: &str = " ↑↓ Auswahl   Enter Öffnen   Esc Ebene zurück   Bild↑↓ Vorschau   q Beenden";
+const HELP: &str = " ↑↓ Auswahl  Enter Öffnen  Esc Zurück  Bild↑↓ Vorschau  x Löschen  q Beenden";
 
 pub fn draw(frame: &mut Frame, browser: &mut Browser) {
     let [main, status] =
@@ -43,13 +44,47 @@ pub fn draw(frame: &mut Frame, browser: &mut Browser) {
     draw_details(frame, browser, details);
     draw_preview(frame, browser, right);
 
-    let line = match &browser.message {
-        Some(message) => {
-            Paragraph::new(format!(" {}", sanitize(message))).style(Style::new().bold().reversed())
-        }
-        None => Paragraph::new(HELP).style(Style::new().dim()),
+    draw_status(frame, browser, status);
+}
+
+fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
+    let alert = Style::new().bold().reversed();
+    let mode = if browser.dry_run { " Testlauf " } else { "" };
+    let keys = if browser.deletion.is_some() {
+        "  Enter Ja  Esc Nein "
+    } else {
+        ""
     };
-    frame.render_widget(line, status);
+    // Die Tasten der Rückfrage bleiben auch in schmalen Fenstern sichtbar.
+    let [mode_area, text_area, keys_area] = Layout::horizontal([
+        Constraint::Length(mode.width() as u16),
+        Constraint::Fill(1),
+        Constraint::Length(keys.width() as u16),
+    ])
+    .areas(area);
+
+    let text = match (&browser.deletion, &browser.message) {
+        (Some(deletion), _) => {
+            Paragraph::new(question(deletion, text_area.width as usize)).style(alert)
+        }
+        (None, Some(message)) => Paragraph::new(format!(" {}", sanitize(message))).style(alert),
+        (None, None) => Paragraph::new(HELP).style(Style::new().dim()),
+    };
+    frame.render_widget(Paragraph::new(mode).style(alert), mode_area);
+    frame.render_widget(text, text_area);
+    frame.render_widget(Paragraph::new(keys).style(alert), keys_area);
+}
+
+/// Rückfrage vor dem Löschen, gekürzt wird nur der Name.
+fn question(deletion: &Deletion, width: usize) -> String {
+    let content = match deletion.content_count() {
+        None => String::new(),
+        Some(1) => " mit 1 Eintrag".into(),
+        Some(n) => format!(" mit {n} Einträgen"),
+    };
+    let rest = format!("\"{content} endgültig löschen?");
+    let name = shorten_left(&deletion.name, width.saturating_sub(rest.width() + 2));
+    format!(" \"{name}{rest}")
 }
 
 fn draw_directory(frame: &mut Frame, browser: &mut Browser, area: Rect) {

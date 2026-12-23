@@ -8,6 +8,7 @@ use std::{
 use ratatui::widgets::ListState;
 
 use crate::{
+    delete::{Deletion, Failure},
     details::{self, Details},
     entry::{Entry, read_directory},
     preview::{Preview, Progress, Row},
@@ -20,6 +21,10 @@ pub struct Browser {
     pub message: Option<String>,
     pub scroll: usize,
     pub details: Option<Details>,
+    /// Löschvorgang, der auf Bestätigung wartet.
+    pub deletion: Option<Deletion>,
+    /// Im Testlauf wird nichts gelöscht.
+    pub dry_run: bool,
     preview: Option<Preview>,
     /// Umgebrochene Vorschau, gültig für die gemerkte Breite.
     rows: Vec<Row>,
@@ -29,7 +34,7 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn new(directory: PathBuf) -> io::Result<Self> {
+    pub fn new(directory: PathBuf, dry_run: bool) -> io::Result<Self> {
         let mut browser = Browser {
             entries: list_entries(&directory)?,
             directory,
@@ -37,6 +42,8 @@ impl Browser {
             message: None,
             scroll: 0,
             details: None,
+            deletion: None,
+            dry_run,
             preview: None,
             rows: Vec::new(),
             rows_width: None,
@@ -98,6 +105,84 @@ impl Browser {
         *self.list.offset_mut() = offset;
         if self.selected().map(|e| &e.path) == path.as_ref() {
             self.scroll = scroll;
+        }
+    }
+
+    /// Bereitet das Löschen der Auswahl vor. Gelöscht wird erst mit `confirm_deletion`.
+    pub fn request_deletion(&mut self) {
+        let Some(entry) = self.selected() else {
+            return;
+        };
+        if entry.is_parent() {
+            self.message = Some("\"..\" lässt sich nicht löschen".into());
+            return;
+        }
+        match Deletion::plan(&entry.path, entry.name.clone()) {
+            Ok(deletion) => self.deletion = Some(deletion),
+            Err(Failure { path, error, .. }) => {
+                self.message = Some(format!("Nicht löschbar: {}: {error}", self.relative(&path)));
+            }
+        }
+    }
+
+    /// Löscht das Vorbereitete oder zeigt im Testlauf nur, was gelöscht würde.
+    pub fn confirm_deletion(&mut self) {
+        let Some(deletion) = self.deletion.take() else {
+            return;
+        };
+        if self.dry_run {
+            let paths: Vec<String> = deletion
+                .paths()
+                .map(|path| path.display().to_string())
+                .collect();
+            self.message = Some(match paths.len() {
+                1 => "1 Eintrag würde gelöscht".into(),
+                n => format!("{n} Einträge würden gelöscht"),
+            });
+            self.preview = Some(Preview::DryRun(paths));
+            self.rows_width = None;
+            self.scroll = 0;
+            return;
+        }
+        let result = deletion.execute();
+        self.refresh_after_deletion();
+        if let Err(Failure {
+            path,
+            error,
+            deleted,
+        }) = result
+        {
+            self.message = Some(format!(
+                "Abbruch nach {deleted} gelöschten Einträgen: {}: {error}",
+                self.relative(&path)
+            ));
+        }
+    }
+
+    /// Pfad ab dem aktuellen Verzeichnis, damit in Meldungen Platz für den Fehlertext bleibt.
+    fn relative(&self, path: &Path) -> String {
+        path.strip_prefix(&self.directory)
+            .unwrap_or(path)
+            .display()
+            .to_string()
+    }
+
+    /// Schließt die Liste des Testlaufs und zeigt wieder die Vorschau der Auswahl.
+    pub fn close_dry_run_list(&mut self) {
+        if let (Some(Preview::DryRun(_)), Some(index)) = (&self.preview, self.list.selected()) {
+            self.select(index);
+        }
+    }
+
+    /// Liest neu und behält die Position in der Liste, damit der nachrückende Eintrag ausgewählt ist.
+    fn refresh_after_deletion(&mut self) {
+        let index = self.list.selected().unwrap_or(0);
+        match list_entries(&self.directory) {
+            Ok(entries) => {
+                self.entries = entries;
+                self.select(index.min(self.entries.len().saturating_sub(1)));
+            }
+            Err(e) => self.message = Some(format!("{}: {e}", self.directory.display())),
         }
     }
 
@@ -174,7 +259,7 @@ mod tests {
         fs::create_dir(root.path().join("Alpha")).unwrap();
         fs::write(root.path().join("b.txt"), "Zeile\n".repeat(50)).unwrap();
         fs::write(root.path().join("A.bin"), [0u8, 1, 2]).unwrap();
-        let browser = Browser::new(root.path().to_path_buf()).unwrap();
+        let browser = Browser::new(root.path().to_path_buf(), false).unwrap();
         (root, browser)
     }
 
@@ -213,7 +298,7 @@ mod tests {
 
     #[test]
     fn root_has_no_parent_entry() {
-        let browser = Browser::new(PathBuf::from("/")).unwrap();
+        let browser = Browser::new(PathBuf::from("/"), false).unwrap();
         assert!(!browser.entries.iter().any(Entry::is_parent));
     }
 
@@ -240,6 +325,63 @@ mod tests {
             browser.scroll_preview(1);
         }
         assert_eq!(browser.scroll, 40);
+    }
+
+    #[test]
+    fn deletes_only_after_confirmation_and_selects_the_next_entry() {
+        let (root, mut browser) = sample();
+        browser.request_deletion();
+        assert!(browser.deletion.is_some());
+        assert!(root.path().join("Alpha").exists());
+        browser.confirm_deletion();
+        assert!(!root.path().join("Alpha").exists());
+        assert_eq!(name(&browser), "zoo");
+        browser.move_selection(5);
+        browser.request_deletion();
+        browser.confirm_deletion();
+        assert!(!root.path().join("b.txt").exists());
+        assert_eq!(name(&browser), "A.bin");
+        assert_eq!(browser.message, None);
+    }
+
+    #[test]
+    fn dry_run_lists_paths_and_keeps_everything() {
+        let (root, mut browser) = sample();
+        fs::write(root.path().join("Alpha/innen"), "x").unwrap();
+        browser.dry_run = true;
+        browser.request_deletion();
+        browser.confirm_deletion();
+        assert!(root.path().join("Alpha/innen").exists());
+        assert_eq!(
+            browser.message.as_deref(),
+            Some("2 Einträge würden gelöscht")
+        );
+        let rows = browser.preview_rows(1000, 10);
+        assert_eq!(rows.len(), 2);
+        assert!(rows[0].text.ends_with("Alpha/innen"));
+        assert!(rows[1].text.ends_with("Alpha"));
+        browser.close_dry_run_list();
+        assert_eq!(browser.preview_rows(1000, 10)[0].text, " innen");
+    }
+
+    #[test]
+    fn parent_entry_cannot_be_deleted() {
+        let (_root, mut browser) = sample();
+        browser.move_selection(-1);
+        browser.request_deletion();
+        assert!(browser.deletion.is_none());
+        assert!(browser.message.is_some());
+    }
+
+    #[test]
+    fn failed_deletion_is_reported() {
+        let (root, mut browser) = sample();
+        browser.request_deletion();
+        fs::write(root.path().join("Alpha/neu"), "x").unwrap();
+        browser.confirm_deletion();
+        assert!(root.path().join("Alpha/neu").exists());
+        let message = browser.message.unwrap();
+        assert!(message.starts_with("Abbruch nach 0 gelöschten Einträgen: Alpha: "));
     }
 
     #[test]

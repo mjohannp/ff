@@ -29,6 +29,8 @@ pub enum Preview {
     Binary(String),
     /// Hinweis statt Inhalt: Fehler oder Spezialdatei.
     Notice(String),
+    /// Pfade, die der Testlauf löschen würde.
+    DryRun(Vec<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,6 +88,10 @@ impl Preview {
             Preview::Notice(text) | Preview::Binary(text) => {
                 wrapped(text, width, RowStyle::Notice).collect()
             }
+            Preview::DryRun(paths) => paths
+                .iter()
+                .flat_map(|path| wrapped(path, width, RowStyle::Text))
+                .collect(),
             Preview::Directory(entries) if entries.is_empty() => {
                 wrapped("Leeres Verzeichnis", width, RowStyle::Notice).collect()
             }

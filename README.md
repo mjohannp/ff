@@ -20,6 +20,7 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Enter | In das Verzeichnis wechseln oder Textdatei in `vi` öffnen |
 | Esc oder Enter auf `..` | Eine Verzeichnisebene zurück |
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
+| x | Auswahl nach Rückfrage endgültig löschen (Enter löscht, Esc bricht ab) |
 | q, Ctrl+C | Beenden |
 
 ## Verhalten
@@ -29,6 +30,8 @@ Danach im gewünschten Verzeichnis `ff` starten.
 - Die Metadaten zeigen Typ, Größe (bei Verzeichnissen die Anzahl der Einträge), Änderungsdatum und Rechte. In Fenstern mit weniger als 15 Zeilen entfallen sie.
 - Bei ZIP-Dateien (Endung `.zip`) listet die Vorschau den Inhalt mit entpackter Größe auf.
 - Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.
+- Verzeichnisse werden mit ihrem gesamten Inhalt gelöscht, bei Links nur der Link. Einen Papierkorb gibt es nicht.
+- `ff --dry-run` startet einen Testlauf: Statt zu löschen, zeigt die Vorschau, welche Pfade gelöscht würden.
 - Die Vorschau lädt höchstens die ersten 256 KB einer Datei.
 
 ## Autor
