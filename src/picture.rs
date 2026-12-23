@@ -120,14 +120,35 @@ fn parse_cell_size(answer: &str) -> Option<FontSize> {
     Some(FontSize::new(pixels(width), pixels(height)))
 }
 
-/// Verkleinert das Bild bei Bedarf auf `size` Zeichen und kodiert es für das Terminal.
+/// Mehr Vergrößerung würde kleine Bilder zu unscharf machen.
+const MAX_ENLARGEMENT: f64 = 2.0;
+
+/// Passt das Bild in `size` Zeichen ein und kodiert es für das Terminal.
 pub fn fit(picker: &Picker, picture: &DynamicImage, size: Size) -> Result<Protocol, Errors> {
     let resize = Resize::Fit(Some(FilterType::Triangle));
-    let mut protocol = picker.new_protocol(picture.clone(), size, resize)?;
+    let picture = enlarged(picture, picker.font_size(), size).unwrap_or_else(|| picture.clone());
+    let mut protocol = picker.new_protocol(picture, size, resize)?;
     if let Protocol::ITerm2(iterm) = &mut protocol {
         size_in_cells(&mut iterm.data, iterm.size);
     }
     Ok(protocol)
+}
+
+/// Liefert `None`, wenn das Bild die Fläche schon in Breite oder Höhe ausfüllt.
+fn enlarged(picture: &DynamicImage, font_size: FontSize, size: Size) -> Option<DynamicImage> {
+    let (width, height) = (f64::from(picture.width()), f64::from(picture.height()));
+    let available_width = f64::from(size.width) * f64::from(font_size.width);
+    let available_height = f64::from(size.height) * f64::from(font_size.height);
+    let factor = (available_width / width)
+        .min(available_height / height)
+        .min(MAX_ENLARGEMENT);
+    (factor > 1.0).then(|| {
+        picture.resize_exact(
+            (width * factor) as u32,
+            (height * factor) as u32,
+            FilterType::Triangle,
+        )
+    })
 }
 
 /// Ersetzt die Pixelmaße durch Zeichen, damit die Anzeigegröße nicht von der Skalierung abhängt.
@@ -203,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn shrinks_large_but_never_enlarges_small_pictures() {
+    fn fills_the_area_but_enlarges_at_most_twice() {
         // Halbblöcke rechnen mit 10 x 20 Pixeln je Zeichen.
         let picker = Picker::halfblocks();
         let size = |width, height| {
@@ -216,7 +237,8 @@ mod tests {
             .size()
         };
         assert_eq!(size(4000, 1000), Size::new(80, 10));
-        assert_eq!(size(100, 100), Size::new(10, 5));
+        assert_eq!(size(600, 100), Size::new(80, 7));
+        assert_eq!(size(100, 100), Size::new(20, 10));
     }
 
     #[test]
