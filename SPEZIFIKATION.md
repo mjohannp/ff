@@ -128,7 +128,38 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Einträge löschen
+
+- Status: Entwurf
+- Ziel: Einträge lassen sich direkt in `ff` löschen. Ein Testlauf zeigt vorab gefahrlos, was gelöscht würde.
+
+Neue Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| L-1 | Die Taste x fragt nach, ob die Auswahl gelöscht werden soll. Bis zur Bestätigung wird nichts verändert. |
+| L-2 | Die Rückfrage ersetzt die Tastenhilfe. Sie nennt den Namen, bei Verzeichnissen die Anzahl aller enthaltenen Einträge einschließlich Unterverzeichnissen, sowie die Tasten Enter und Esc. In schmalen Fenstern wird der Name gekürzt, damit die Tasten sichtbar bleiben. |
+| L-3 | Enter löscht, Esc bricht ab. Ctrl+C beendet `ff`, ohne zu löschen. Alle anderen Tasten haben während der Rückfrage keine Wirkung. |
+| L-4 | Gelöscht wird endgültig, nicht in den Papierkorb. Verzeichnisse werden mit ihrem gesamten Inhalt gelöscht. |
+| L-5 | Bei symbolischen Links wird nur der Link gelöscht, nie sein Ziel. Das gilt auch für Links innerhalb eines Verzeichnisses. |
+| L-6 | `..` lässt sich nicht löschen. `ff` zeigt stattdessen eine Meldung. |
+| L-7 | Gelöscht wird nur, was bei der Rückfrage gezählt wurde. Kommt danach in einem betroffenen Verzeichnis etwas hinzu, bleiben der neue Eintrag und seine übergeordneten Verzeichnisse erhalten und es gilt L-8. |
+| L-8 | Beim ersten Fehler stoppt das Löschen. Die Meldung nennt Pfad, Fehler und die Anzahl der bereits gelöschten Einträge. Lässt sich ein Verzeichnis schon beim Zählen nicht vollständig lesen, erscheint statt der Rückfrage eine Meldung. |
+| L-9 | Danach liest `ff` das Verzeichnis neu. Ausgewählt ist der Eintrag, der an die Stelle des gelöschten rückt, sonst der letzte. |
+| L-10 | `ff --dry-run` startet den Testlauf. Rückfrage und Tasten sind gleich, Enter löscht aber nichts. Stattdessen listet die Vorschau alle Pfade in der Reihenfolge auf, in der sie gelöscht würden. Bild auf/ab scrollt die Liste, jede andere Taste schließt sie und wirkt wie gewohnt. |
+| L-11 | Im Testlauf steht dauerhaft "Testlauf" in der untersten Zeile, auch in Rückfrage und Meldungen. |
+| L-12 | Der Testlauf betrifft nur das Löschen. In `vi` gespeicherte Änderungen sind echt. Ob die Rechte zum Löschen ausreichen, prüft er nicht. |
+
+Geänderte Anforderungen:
+
+- R-4: Einziger Startparameter ist `--dry-run`. Bei jedem anderen Parameter startet `ff` nicht, sondern gibt eine Fehlermeldung aus. Sonst würde ein Tippfehler wie `--dryrun` unbemerkt zum echten Löschen führen.
+- O-2: Die Tastenhilfe enthält zusätzlich "x Löschen".
+- Zweck: `ff` verändert Dateien nur noch durch bestätigtes Löschen selbst.
+- Bekannte Grenzen: "Löschen" entfällt in der Liste der fehlenden Funktionen.
+
+Offene Fragen:
+
+1. Endgültig löschen wie in L-4 oder in den Papierkorb verschieben?
 
 Vorlage für neue Einträge:
 
