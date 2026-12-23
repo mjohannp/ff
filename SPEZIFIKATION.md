@@ -1,6 +1,8 @@
 # Spezifikation ff
 
-Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
+Version: 0.2.0
+
+Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
 ## Arbeitsweise
 
@@ -8,10 +10,23 @@ Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde 
 2. Johann gibt den Entwurf frei.
 3. Erst danach entsteht Code. Tests prüfen die neuen Anforderungen, soweit sie automatisch prüfbar sind.
 4. Nach der Umsetzung wandern die Anforderungen aus "Geplant" in den passenden Abschnitt. README und Glossar werden bei Bedarf angepasst.
+5. Die Versionsnummer steigt nach den Regeln unter [Versionierung](#versionierung).
 
 Fehlerbehebungen, die nur das hier beschriebene Verhalten herstellen, und Umbauten ohne Verhaltensänderung brauchen keinen Eintrag. Weichen Code und Spezifikation voneinander ab, entscheidet Johann, was gilt.
 
 Jede Anforderung hat eine feste Kennung. Neue Anforderungen erhalten die nächste freie Nummer ihres Bereichs, Kennungen entfallener Anforderungen werden nicht neu vergeben.
+
+## Versionierung
+
+Jede Änderung am Programm erhöht die Versionsnummer im selben Commit:
+
+| Änderung | Erhöhung | Beispiel |
+|---|---|---|
+| Neues oder geändertes Verhalten | Mittlere Stelle, letzte Stelle auf 0 | 0.2.0 → 0.3.0 |
+| Fehlerbehebung oder Umbau ohne Verhaltensänderung | Letzte Stelle | 0.2.0 → 0.2.1 |
+| Nur Dokumentation, auch Entwürfe und Freigaben | Keine | |
+
+Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments und muss überall gleich sein. Über Version 1.0.0 entscheidet Johann.
 
 ## Zweck
 
