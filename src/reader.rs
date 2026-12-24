@@ -6,6 +6,8 @@ use crate::preview::{Preview, Progress, Row, extend_segments};
 
 /// So breit, dass keine Zeile umgebrochen wird.
 const UNWRAPPED: usize = usize::MAX;
+/// Spalten je Tastendruck beim seitlichen Scrollen.
+const COLUMN_STEP: isize = 8;
 
 pub struct Reader<'a> {
     preview: &'a mut Preview,
@@ -65,8 +67,8 @@ impl<'a> Reader<'a> {
         self.clamp();
     }
 
-    pub fn scroll_columns(&mut self, delta: isize) {
-        self.left = self.left.saturating_add_signed(delta);
+    pub fn scroll_sideways(&mut self, steps: isize) {
+        self.left = self.left.saturating_add_signed(steps * COLUMN_STEP);
         self.clamp();
     }
 
@@ -158,15 +160,15 @@ mod tests {
 
     #[test]
     fn long_lines_are_cut_and_reachable_sideways() {
-        let mut preview = load("a.txt", "abcdefgh\nxy\n");
+        let mut preview = load("a.txt", "abcdefghijklmnop\n12345678x\n");
         let mut reader = Reader::new(&mut preview).unwrap();
-        assert_eq!(texts(&mut reader, 5, 5), ["abcde", "xy"]);
-        reader.scroll_columns(1);
-        assert_eq!(texts(&mut reader, 5, 5), ["bcdef", "y"]);
-        reader.scroll_columns(100);
-        assert_eq!(texts(&mut reader, 5, 5), ["defgh", ""]);
-        reader.scroll_columns(-100);
-        assert_eq!(texts(&mut reader, 5, 5), ["abcde", "xy"]);
+        assert_eq!(texts(&mut reader, 5, 5), ["abcde", "12345"]);
+        reader.scroll_sideways(1);
+        assert_eq!(texts(&mut reader, 5, 5), ["ijklm", "x"]);
+        reader.scroll_sideways(1);
+        assert_eq!(texts(&mut reader, 5, 5), ["lmnop", ""]);
+        reader.scroll_sideways(-2);
+        assert_eq!(texts(&mut reader, 5, 5), ["abcde", "12345"]);
     }
 
     #[test]
@@ -179,13 +181,13 @@ mod tests {
         assert_eq!(texts(&mut reader, 5, 10)[0], "2");
         reader.scroll_pages(1);
         assert_eq!(texts(&mut reader, 5, 10)[0], "11");
-        reader.scroll_columns(3);
+        reader.scroll_sideways(1);
         reader.jump_to_end();
         assert_eq!(texts(&mut reader, 5, 10)[9], "eine ");
         assert_eq!(reader.position(), "Zeile 22-31 von 31");
         reader.scroll_lines(1);
         assert_eq!(reader.position(), "Zeile 22-31 von 31");
-        reader.scroll_columns(3);
+        reader.scroll_sideways(1);
         reader.jump_to_start();
         assert_eq!(texts(&mut reader, 5, 10)[0], "1");
     }
@@ -208,7 +210,7 @@ mod tests {
         let mut reader = Reader::new(&mut preview).unwrap();
         reader.visible(6, 5);
         reader.jump_to_end();
-        reader.scroll_columns(8);
+        reader.scroll_sideways(1);
         let row = &reader.visible(6, 5)[4];
         assert_eq!(row.text, "\"日本\"");
         assert_eq!(row.segments, [(8, Some(Token::String))]);

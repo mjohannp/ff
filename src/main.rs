@@ -204,8 +204,8 @@ fn show_text(
         match key.code {
             KeyCode::Up => reader.scroll_lines(-1),
             KeyCode::Down => reader.scroll_lines(1),
-            KeyCode::Left => reader.scroll_columns(-1),
-            KeyCode::Right => reader.scroll_columns(1),
+            KeyCode::Left => reader.scroll_sideways(-1),
+            KeyCode::Right => reader.scroll_sideways(1),
             KeyCode::PageUp => reader.scroll_pages(-1),
             KeyCode::PageDown => reader.scroll_pages(1),
             KeyCode::Home => reader.jump_to_start(),

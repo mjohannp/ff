@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.3.0
+Version: 0.4.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -150,7 +150,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | T-1 | Die Leertaste zeigt eine Textdatei im gesamten Terminalfenster, beginnend am Textanfang. Die unterste Zeile bleibt für Dateiname, Position und Tasten reserviert. SVG-Dateien erscheinen weiterhin als Bild (G-12). |
 | T-2 | Zeilen werden nicht umgebrochen. Was rechts über das Fenster hinausgeht, wird abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
 | T-3 | Das Syntax-Highlighting entspricht der Vorschau (V-10 bis V-12, V-14 und V-15). Es reicht bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. |
-| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um eine Spalte. Einen Cursor gibt es nicht. |
+| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um 8 Spalten. Einen Cursor gibt es nicht. |
 | T-5 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) scrollt um eine Seite mit einer Zeile Überlappung. |
 | T-6 | Pos1 (MacBook: fn+Pfeil links) springt zum Textanfang, Ende (MacBook: fn+Pfeil rechts) zum Textende. Beide setzen die seitliche Position auf die erste Spalte zurück. |
 | T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
@@ -218,13 +218,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Größere Schrittweite beim seitlichen Scrollen
-
-- Status: Freigegeben
-- Ziel: Lange Zeilen im Vollbild schneller erreichen.
-- Zielversion: 0.4.0
-- Geänderte Anforderungen: T-4, Pfeil links/rechts scrollt um 8 Spalten statt um eine.
-- Offene Fragen: keine
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 
