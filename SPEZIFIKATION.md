@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.9.0
+Version: 0.10.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -47,6 +47,9 @@ In diesem Repo steht die Nummer in `Cargo.toml`, `Cargo.lock` und am Anfang dies
 | R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist. |
 | R-4 | Es gibt keine Konfigurationsdatei und keine Startparameter. Wird ein Parameter übergeben, startet `ff` nicht, sondern gibt eine Fehlermeldung aus. Sie erscheint auf der Standardfehlerausgabe, der Exit-Code ist 2. |
 | R-5 | Die Oberfläche ist deutsch. Fehlertexte des Betriebssystems erscheinen unverändert. |
+| R-6 | Ist die Ein- oder Ausgabe kein Terminal, startet `ff` nicht. Auf der Standardfehlerausgabe steht "ff braucht ein Terminal", der Exit-Code ist 1. |
+| R-7 | Ist das Startverzeichnis nicht lesbar, startet `ff` nicht. Auf der Standardfehlerausgabe steht `<Pfad>: <Fehler>`, der Exit-Code ist 1. |
+| R-8 | Bei SIGTERM und SIGHUP beendet sich `ff` und stellt vorher den normalen Zustand des Terminals wieder her. Eine offene Rückfrage oder Eingabe wird dabei verworfen. Läuft gerade der Editor, bleibt das Terminal unberührt, weil er es nutzt. |
 
 ## Aufbau der Oberfläche
 
@@ -299,17 +302,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Sauber starten und beenden
-
-- Status: Freigegeben
-- Ziel: `ff` soll bei Startfehlern verständlich melden, was los ist, und das Terminal auch dann benutzbar hinterlassen, wenn es von außen beendet wird. Zielversion ist 0.10.0.
-- Heutiges Verhalten: Ohne Terminal stürzt `ff` mit einer technischen Meldung ab. Ist das Startverzeichnis nicht lesbar, erscheint eine technische Meldung ohne Pfad. Nach SIGTERM bleibt das Terminal im Vollbildmodus von `ff`.
-- Anforderungen:
-  - R-6: Ist die Ein- oder Ausgabe kein Terminal, startet `ff` nicht. Auf der Standardfehlerausgabe steht "ff braucht ein Terminal", der Exit-Code ist 1.
-  - R-7: Ist das Startverzeichnis nicht lesbar, startet `ff` nicht. Auf der Standardfehlerausgabe steht `<Pfad>: <Fehler>`, der Exit-Code ist 1.
-  - R-8: Bei SIGTERM und SIGHUP beendet sich `ff` und stellt vorher den normalen Zustand des Terminals wieder her. Eine offene Rückfrage oder Eingabe wird dabei verworfen.
-- Geänderte Anforderungen: keine.
-- Offene Fragen: keine.
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

@@ -10,14 +10,15 @@ mod picture;
 mod preview;
 mod reader;
 mod search;
+mod shutdown;
 mod ui;
 mod watch;
 
 use std::{
     env,
     ffi::OsStr,
-    io,
-    path::Path,
+    io::{self, IsTerminal},
+    path::{Path, PathBuf},
     process,
     sync::{Arc, atomic::AtomicBool},
     time::Instant,
@@ -44,16 +45,36 @@ fn main() -> io::Result<()> {
         eprintln!("Aufruf: ff");
         process::exit(2);
     }
-    let mut browser = Browser::new(env::current_dir()?)?;
+    let mut browser = start_browser().unwrap_or_else(|message| fail(&message));
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        fail("ff braucht ein Terminal");
+    }
     // Ctrl+C im Editor oder einem daraus gestarteten Befehl darf den Dateimanager nicht beenden.
     signal_hook::flag::register(
         signal_hook::consts::SIGINT,
         Arc::new(AtomicBool::new(false)),
     )?;
+    shutdown::watch_signals()?;
+    shutdown::set_terminal_owned(true);
     let mut terminal = ratatui::init();
     let result = run(&mut terminal, &mut browser);
     ratatui::restore();
     result
+}
+
+/// Öffnet das Startverzeichnis. Die Fehlermeldung nennt dessen Pfad.
+fn start_browser() -> Result<Browser, String> {
+    let directory = env::current_dir().map_err(|e| {
+        // Der Pfad lässt sich nicht ermitteln, die Shell kennt ihn aber meist noch.
+        let path = env::var_os("PWD").map_or_else(|| PathBuf::from("."), PathBuf::from);
+        format!("{}: {e}", path.display())
+    })?;
+    Browser::new(directory.clone()).map_err(|e| format!("{}: {e}", directory.display()))
+}
+
+fn fail(message: &str) -> ! {
+    eprintln!("{message}");
+    process::exit(1);
 }
 
 fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> {
@@ -316,7 +337,9 @@ fn edit(
 ) -> io::Result<io::Result<()>> {
     disable_raw_mode()?;
     execute!(io::stdout(), LeaveAlternateScreen, Show)?;
+    shutdown::set_terminal_owned(false);
     let outcome = editor::open(editor, file, directory);
+    shutdown::set_terminal_owned(true);
     enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen)?;
     terminal.clear()?;
