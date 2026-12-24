@@ -213,7 +213,7 @@ Diese Sprachen erkennt `ff` mindestens (V-11), weitere sind erlaubt:
 
 | Kennung | Zeile | Inhalt |
 |---|---|---|
-| M-1 | Typ | Verzeichnis, Textdatei, SVG-Datei, ZIP-Archiv, Bilddatei, Binärdatei, Datei (nicht lesbar) oder Spezialdatei. Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
+| M-1 | Typ | Verzeichnis, Textdatei, SVG-Datei, ZIP-Archiv, Bilddatei, Binärdatei oder Spezialdatei, bei nicht lesbaren Dateien nur "Datei". Bei Links mit Zusatz "-Link", bei defekten Links "Defekter Link". |
 | M-2 | Größe | Größe in Byte, KB, MB, GB oder TB (Faktor 1024), ab KB mit einer Nachkommastelle und Dezimalkomma. Beispiele: "512 Byte", "2,0 KB". TB ist die größte Einheit. |
 | M-3 | Inhalt | Ersetzt bei Verzeichnissen die Größe: Anzahl der direkt enthaltenen Einträge. Beispiele: "1 Eintrag", "12 Einträge". |
 | M-4 | Geändert | Änderungsdatum in Ortszeit, Format `TT.MM.JJJJ HH:MM`. |
@@ -301,7 +301,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Sauber starten und beenden
 
-- Status: Entwurf
+- Status: Freigegeben
 - Ziel: `ff` soll bei Startfehlern verständlich melden, was los ist, und das Terminal auch dann benutzbar hinterlassen, wenn es von außen beendet wird. Zielversion ist 0.10.0.
 - Heutiges Verhalten: Ohne Terminal stürzt `ff` mit einer technischen Meldung ab. Ist das Startverzeichnis nicht lesbar, erscheint eine technische Meldung ohne Pfad. Nach SIGTERM bleibt das Terminal im Vollbildmodus von `ff`.
 - Anforderungen:
