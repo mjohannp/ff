@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.7.0
+Version: 0.8.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -30,7 +30,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 
 ## Zweck
 
-`ff` gibt im Terminal einen schnellen Überblick über eine Verzeichnisstruktur. Die Bedienung erfolgt über die Tastatur, die Optik folgt dem Norton Commander. `ff` selbst verändert Dateien nur durch bestätigtes Löschen, zum Bearbeiten startet es einen Editor.
+`ff` gibt im Terminal einen schnellen Überblick über eine Verzeichnisstruktur. Die Bedienung erfolgt über die Tastatur, die Optik folgt dem Norton Commander. `ff` selbst legt nur leere Dateien und Verzeichnisse an und verändert Bestehendes nur durch bestätigtes Löschen, zum Bearbeiten startet es einen Editor.
 
 ## Rahmenbedingungen
 
@@ -76,8 +76,10 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | B-6 | Bild auf/ab | Scrollt die Vorschau um eine Seite mit einer Zeile Überlappung, höchstens bis zum Anfang oder Ende. |
 | B-7 | q, Ctrl+C | Beendet `ff`. |
 | B-12 | / | Öffnet die Sucheingabe (siehe [Suchen](#suchen)). |
-| B-13 | n | Springt zum nächsten Treffer. |
+| B-13 | s | Springt zum nächsten Treffer. |
 | B-14 | Leertaste | Zeigt eine Bilddatei, SVG-Datei oder andere Textdatei im Vollbild (siehe [Bilder](#bilder) und [Texte im Vollbild](#texte-im-vollbild)). |
+| B-15 | n | Legt eine Datei an (siehe [Anlegen](#anlegen)). |
+| B-16 | N (Shift+n) | Legt ein Verzeichnis an (siehe [Anlegen](#anlegen)). |
 | B-11 | x | Löscht die Auswahl nach Rückfrage (siehe [Löschen](#löschen)). |
 
 | Kennung | Anforderung |
@@ -95,10 +97,10 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | S-3 | Ein Eintrag ist ein Treffer, wenn sein Name den Suchtext an beliebiger Stelle enthält. Groß- und Kleinschreibung spielt keine Rolle. Umlaute werden unabhängig von ihrer Speicherform gefunden, da macOS sie teils in zwei Zeichen zerlegt. `..` ist nie ein Treffer. |
 | S-4 | Gesucht wird nur im aktuellen Verzeichnis, nicht in Unterverzeichnissen und nicht in Dateiinhalten. |
 | S-5 | Enter beendet die Eingabe und behält die Auswahl, ohne den Eintrag zu öffnen. Esc bricht ab und stellt die Auswahl von vor der Suche wieder her. Die Rücktaste löscht das letzte Zeichen. Ctrl+C beendet `ff`. |
-| S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, x und /. Alle übrigen Tasten haben keine Wirkung. |
+| S-6 | Während der Eingabe gehören alle druckbaren Zeichen zum Suchtext, auch n, q, s, x und /. Alle übrigen Tasten haben keine Wirkung. |
 | S-7 | Gibt es keinen Treffer oder ist der Suchtext leer, steht die Auswahl dort, wo sie vor der Suche stand. Ohne Treffer zeigt die Eingabezeile zusätzlich "Kein Treffer". |
-| S-8 | Nach der Eingabe springt n zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
-| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche, zum Verzeichniswechsel oder zum Beenden erhalten. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es keinen, zeigt n eine Meldung. |
+| S-8 | Nach der Eingabe springt s zum nächsten Treffer unterhalb der Auswahl. Nach dem letzten Treffer geht es oben weiter. Ohne Treffer erscheint eine Meldung. |
+| S-9 | Der mit Enter bestätigte Suchtext bleibt bis zur nächsten Suche, zum Verzeichniswechsel oder zum Beenden erhalten. Esc oder ein leerer Suchtext lassen den vorherigen bestehen. Gibt es keinen, zeigt s eine Meldung. |
 
 ## Vorschau
 
@@ -198,6 +200,19 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | A-6 | Ist die Umgebungsvariable `$EDITOR` gesetzt, öffnet `ff` Textdateien mit dem dort eingetragenen Befehl. Ist sie nicht gesetzt oder leer, startet `vi`. `$VISUAL` wird nicht beachtet. |
 | A-7 | Der Befehl darf Zusätze enthalten, zum Beispiel `code --wait`. Er wird wie bei `git` von der Shell ausgewertet, Pfade mit Leerzeichen müssen also in Anführungszeichen stehen. |
 
+## Anlegen
+
+| Kennung | Anforderung |
+|---|---|
+| N-1 | Die Taste n fragt nach dem Namen einer neuen Datei, N (Shift+n) nach dem eines neuen Verzeichnisses. Angelegt wird im aktuellen Verzeichnis. |
+| N-2 | Die Eingabe ersetzt die Tastenhilfe und zeigt "Neue Datei:" oder "Neues Verzeichnis:" und den bisher eingegebenen Namen. Alle druckbaren Zeichen gehören zum Namen, die Rücktaste löscht das letzte. Ctrl+C beendet `ff`, ohne etwas anzulegen. |
+| N-3 | Enter legt die leere Datei oder das leere Verzeichnis an. Esc bricht ab, ebenso Enter ohne Namen. Auswahl und Scrollposition sind nach dem Abbruch unverändert. |
+| N-4 | Danach liest `ff` das Verzeichnis neu und wählt den neuen Eintrag aus. Enter öffnet dann die Datei im Editor (B-3) oder wechselt in das Verzeichnis (B-2). |
+| N-5 | Bestehende Einträge werden nie überschrieben oder verändert. Gibt es den Namen schon, erscheint "Gibt es schon" und die Eingabe bleibt zum Korrigieren offen. Ob Groß- und Kleinschreibung zählt, entscheidet das Dateisystem (unter macOS meist nicht). |
+| N-6 | Der Name darf keinen Schrägstrich enthalten und nicht `.` oder `..` lauten. Enter zeigt dann "Name nicht erlaubt", die Eingabe bleibt offen. Verschachtelte Pfade lassen sich also nicht in einem Schritt anlegen. |
+| N-7 | Namen mit Punkt am Anfang sind erlaubt und erzeugen versteckte Einträge (E-4). |
+| N-8 | Bei anderen Fehlern, zum Beispiel fehlenden Rechten, endet die Eingabe und eine Meldung nennt Name und Fehler. |
+
 ## Löschen
 
 | Kennung | Anforderung |
@@ -216,40 +231,16 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 
 Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen eine spätere Umsetzung.
 
-- Kopieren, Verschieben, Umbenennen und Anlegen von Einträgen gibt es nicht.
+- Kopieren, Verschieben und Umbenennen von Einträgen gibt es nicht.
 - Suche in Unterverzeichnissen und Dateiinhalten, Filter und wählbare Sortierung gibt es nicht.
-- Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Vorschau und Metadaten auch bei jeder neuen Auswahl.
+- Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Anlegen und Löschen, Vorschau und Metadaten auch bei jeder neuen Auswahl.
 - Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
 - Von Archiven werden nur ZIP-Dateien unterstützt.
 - HEIC, PDF und komprimierte SVG-Dateien (`.svgz`) werden nicht als Bild angezeigt.
 
 ## Geplant
 
-### Dateien und Verzeichnisse anlegen
-
-- Status: Freigegeben
-- Ziel: Neue Dateien und Verzeichnisse anlegen, ohne `ff` zu verlassen.
-- Zielversion: 0.8.0, entwickelt im Branch `neu-anlegen`
-- Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| N-1 | Die Taste n fragt nach dem Namen einer neuen Datei, N (Shift+n) nach dem eines neuen Verzeichnisses. Angelegt wird im aktuellen Verzeichnis. |
-| N-2 | Die Eingabe ersetzt die Tastenhilfe und zeigt "Neue Datei:" oder "Neues Verzeichnis:" und den bisher eingegebenen Namen. Alle druckbaren Zeichen gehören zum Namen, die Rücktaste löscht das letzte. Ctrl+C beendet `ff`, ohne etwas anzulegen. |
-| N-3 | Enter legt die leere Datei oder das leere Verzeichnis an. Esc bricht ab, ebenso Enter ohne Namen. Auswahl und Scrollposition sind nach dem Abbruch unverändert. |
-| N-4 | Danach liest `ff` das Verzeichnis neu und wählt den neuen Eintrag aus. Enter öffnet dann die Datei im Editor (B-3) oder wechselt in das Verzeichnis (B-2). |
-| N-5 | Bestehende Einträge werden nie überschrieben oder verändert. Gibt es den Namen schon, erscheint "Gibt es schon" und die Eingabe bleibt zum Korrigieren offen. Ob Groß- und Kleinschreibung zählt, entscheidet das Dateisystem (unter macOS meist nicht). |
-| N-6 | Der Name darf keinen Schrägstrich enthalten und nicht `.` oder `..` lauten. Enter zeigt dann "Name nicht erlaubt", die Eingabe bleibt offen. Verschachtelte Pfade lassen sich also nicht in einem Schritt anlegen. |
-| N-7 | Namen mit Punkt am Anfang sind erlaubt und erzeugen versteckte Einträge (E-4). |
-| N-8 | Bei anderen Fehlern, zum Beispiel fehlenden Rechten, endet die Eingabe und eine Meldung nennt Name und Fehler. |
-
-- Geänderte Anforderungen:
-  - Zweck: `ff` verändert Dateien durch bestätigtes Löschen und legt Einträge an.
-  - B-13, S-8, S-9: Zum nächsten Treffer springt s statt n.
-  - B-15, B-16 (neu): Tasten n und N.
-  - O-2: Die Tastenhilfe nennt "n/N Neu" statt "Bild↑↓ Vorschau", damit sie in 80 Spalten passt.
-  - Bekannte Grenzen: "Anlegen" entfällt.
-- Offene Fragen: keine
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

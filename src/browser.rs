@@ -8,6 +8,7 @@ use std::{
 use ratatui::widgets::ListState;
 
 use crate::{
+    create::{self, Creation, NewKind},
     delete::{Deletion, Failure},
     details::{self, Details},
     entry::{Entry, read_directory},
@@ -34,6 +35,8 @@ pub struct Browser {
     pub details: Option<Details>,
     /// Löschvorgang, der auf Bestätigung wartet.
     pub deletion: Option<Deletion>,
+    /// Laufende Eingabe für einen neuen Eintrag.
+    pub creation: Option<Creation>,
     pub search: Option<Search>,
     /// Zuletzt bestätigter Suchtext, gilt nur im aktuellen Verzeichnis.
     search_text: String,
@@ -57,6 +60,7 @@ impl Browser {
             scroll: 0,
             details: None,
             deletion: None,
+            creation: None,
             search: None,
             search_text: String::new(),
             wrap: false,
@@ -129,6 +133,41 @@ impl Browser {
         if let Some(parent) = self.directory.parent() {
             let origin = self.directory.clone();
             self.change_directory(parent.to_path_buf(), Some(&origin));
+        }
+    }
+
+    pub fn start_creation(&mut self, kind: NewKind) {
+        self.creation = Some(Creation::new(kind));
+    }
+
+    pub fn edit_creation(&mut self, edit: impl FnOnce(&mut String)) {
+        if let Some(creation) = &mut self.creation {
+            edit(&mut creation.name);
+            creation.problem = None;
+        }
+    }
+
+    /// Legt den Eintrag an und wählt ihn aus. Bei ungeeignetem Namen bleibt die Eingabe offen.
+    pub fn confirm_creation(&mut self) {
+        let Some(mut creation) = self.creation.take() else {
+            return;
+        };
+        if creation.name.is_empty() {
+            return;
+        }
+        match creation.execute(&self.directory) {
+            Ok(path) => {
+                let offset = self.list.offset();
+                self.change_directory(self.directory.clone(), Some(&path));
+                *self.list.offset_mut() = offset;
+            }
+            Err(create::Failure::Name(problem)) => {
+                creation.problem = Some(problem);
+                self.creation = Some(creation);
+            }
+            Err(create::Failure::Other(error)) => {
+                self.message = Some(format!("Nicht angelegt: {}: {error}", creation.name));
+            }
         }
     }
 
@@ -453,6 +492,53 @@ mod tests {
         assert!(!root.path().join("b.txt").exists());
         assert_eq!(name(&browser), "A.bin");
         assert_eq!(browser.message, None);
+    }
+
+    fn create(browser: &mut Browser, kind: NewKind, name: &str) {
+        browser.start_creation(kind);
+        browser.edit_creation(|text| text.push_str(name));
+        browser.confirm_creation();
+    }
+
+    #[test]
+    fn created_entry_is_selected_and_opens() {
+        let (root, mut browser) = sample();
+        create(&mut browser, NewKind::File, "Übung.txt");
+        assert!(browser.creation.is_none());
+        assert_eq!(name(&browser), "Übung.txt");
+        assert_eq!(browser.open_selected(), Some(root.path().join("Übung.txt")));
+        create(&mut browser, NewKind::Directory, "mitte");
+        assert_eq!(name(&browser), "mitte");
+        browser.open_selected();
+        assert_eq!(browser.directory, root.path().join("mitte"));
+    }
+
+    #[test]
+    fn unsuitable_name_can_be_corrected() {
+        let (root, mut browser) = sample();
+        create(&mut browser, NewKind::File, "b.txt");
+        let creation = browser.creation.as_ref().unwrap();
+        assert_eq!(creation.problem, Some("Gibt es schon"));
+        assert_eq!(name(&browser), "Alpha");
+        browser.edit_creation(|text| text.push('2'));
+        assert_eq!(browser.creation.as_ref().unwrap().problem, None);
+        browser.confirm_creation();
+        assert_eq!(name(&browser), "b.txt2");
+        assert!(root.path().join("b.txt2").exists());
+    }
+
+    #[test]
+    fn empty_name_cancels_and_errors_are_reported() {
+        let (root, mut browser) = sample();
+        create(&mut browser, NewKind::File, "");
+        assert!(browser.creation.is_none());
+        assert_eq!(browser.message, None);
+        assert_eq!(name(&browser), "Alpha");
+        browser.directory = root.path().join("fehlt");
+        create(&mut browser, NewKind::File, "neu");
+        assert!(browser.creation.is_none());
+        let message = browser.message.unwrap();
+        assert!(message.starts_with("Nicht angelegt: neu: "));
     }
 
     #[test]

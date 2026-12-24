@@ -1,5 +1,6 @@
 mod archive;
 mod browser;
+mod create;
 mod delete;
 mod details;
 mod editor;
@@ -21,6 +22,7 @@ use std::{
 };
 
 use browser::Browser;
+use create::NewKind;
 use ratatui::{
     DefaultTerminal,
     crossterm::{
@@ -86,6 +88,20 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
             }
             continue;
         }
+        if browser.creation.is_some() {
+            match key.code {
+                KeyCode::Enter => browser.confirm_creation(),
+                KeyCode::Esc => browser.creation = None,
+                KeyCode::Backspace => browser.edit_creation(|name| {
+                    name.pop();
+                }),
+                KeyCode::Char(c) if !ctrl && !key.modifiers.contains(KeyModifiers::ALT) => {
+                    browser.edit_creation(|name| name.push(c));
+                }
+                _ => {}
+            }
+            continue;
+        }
         browser.message = None;
         match key.code {
             KeyCode::Char('q') => return Ok(()),
@@ -110,7 +126,9 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                 }
             }
             KeyCode::Char('/') => browser.start_search(),
-            KeyCode::Char('n') if !ctrl => browser.next_match(),
+            KeyCode::Char('s') if !ctrl => browser.next_match(),
+            KeyCode::Char('n') if !ctrl => browser.start_creation(NewKind::File),
+            KeyCode::Char('N') if !ctrl => browser.start_creation(NewKind::Directory),
             KeyCode::Char('x') if !ctrl => browser.request_deletion(),
             KeyCode::Up => browser.move_selection(-1),
             KeyCode::Down => browser.move_selection(1),

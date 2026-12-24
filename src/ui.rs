@@ -14,6 +14,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::{
     browser::Browser,
+    create::NewKind,
     delete::Deletion,
     details::ROW_COUNT,
     entry::sanitize,
@@ -28,7 +29,7 @@ const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 pub const FULLSCREEN_KEYS: &str = "Leertaste Zurück  q Beenden";
 const TEXT_KEYS: &str = "Leertaste Zurück  Enter Editor  u Umbruch  q Beenden";
 
-const HELP: &str = " Enter Öffnen  Esc Zurück  Bild↑↓ Vorschau  / Suchen  x Löschen  q Beenden";
+const HELP: &str = " Enter Öffnen  Esc Zurück  / Suchen  n/N Neu  x Löschen  q Beenden";
 
 pub fn draw(frame: &mut Frame, browser: &mut Browser) {
     let [main, status] = split_status(frame.area());
@@ -98,13 +99,15 @@ pub fn split_status(area: Rect) -> [Rect; 2] {
 fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
     let alert = Style::new().bold().reversed();
     let suffix = if browser.deletion.is_some() {
-        "  Enter Ja  Esc Nein "
+        "  Enter Ja  Esc Nein ".into()
     } else if browser.search.as_ref().is_some_and(|search| !search.found) {
-        "  Kein Treffer "
+        "  Kein Treffer ".into()
+    } else if let Some(problem) = browser.creation.as_ref().and_then(|new| new.problem) {
+        format!("  {problem} ")
     } else {
-        ""
+        String::new()
     };
-    // Tasten der Rückfrage und "Kein Treffer" bleiben auch in schmalen Fenstern sichtbar.
+    // Tasten der Rückfrage und Hinweise zur Eingabe bleiben auch in schmalen Fenstern sichtbar.
     let [text_area, suffix_area] = Layout::horizontal([
         Constraint::Fill(1),
         Constraint::Length(suffix.width() as u16),
@@ -114,11 +117,15 @@ fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
     frame.render_widget(Paragraph::new(suffix).style(alert), suffix_area);
 
     if let Some(search) = &browser.search {
-        // Zwei Spalten für den Rand und "/", eine für die Schreibmarke.
-        let width = (text_area.width as usize).saturating_sub(3);
-        let input = format!(" /{}", shorten_left(&search.text, width));
-        frame.set_cursor_position((text_area.x + input.width() as u16, text_area.y));
-        frame.render_widget(Paragraph::new(input), text_area);
+        draw_input(frame, " /", &search.text, text_area);
+        return;
+    }
+    if let Some(creation) = &browser.creation {
+        let label = match creation.kind {
+            NewKind::File => " Neue Datei: ",
+            NewKind::Directory => " Neues Verzeichnis: ",
+        };
+        draw_input(frame, label, &creation.name, text_area);
         return;
     }
     let text = match (&browser.deletion, &browser.message) {
@@ -129,6 +136,16 @@ fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
         (None, None) => Paragraph::new(HELP).style(Style::new().dim()),
     };
     frame.render_widget(text, text_area);
+}
+
+/// Eingabezeile, gekürzt wird nur der eingegebene Text.
+fn draw_input(frame: &mut Frame, label: &str, text: &str, area: Rect) {
+    // Eine Spalte bleibt für die Schreibmarke.
+    let width = (area.width as usize).saturating_sub(label.width() + 1);
+    let input = format!("{label}{}", shorten_left(text, width));
+    let column = (input.width() as u16).min(area.width.saturating_sub(1));
+    frame.set_cursor_position((area.x + column, area.y));
+    frame.render_widget(Paragraph::new(input), area);
 }
 
 /// Rückfrage vor dem Löschen, gekürzt wird nur der Name.

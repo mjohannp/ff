@@ -22,7 +22,9 @@ Danach im gewünschten Verzeichnis `ff` starten.
 | Bild auf/ab (MacBook: fn+Pfeil) | Vorschau scrollen |
 | Leertaste | Textdatei, Bilddatei oder SVG-Datei im Vollbild anzeigen, Leertaste oder Esc schließt es |
 | / | Eintrag suchen: springt beim Tippen zum ersten Treffer, Enter behält ihn, Esc bricht ab |
-| n | Zum nächsten Treffer springen |
+| s | Zum nächsten Treffer springen |
+| n | Neue leere Datei anlegen (Enter legt an, Esc bricht ab) |
+| N (Shift+n) | Neues Verzeichnis anlegen (Enter legt an, Esc bricht ab) |
 | x | Auswahl nach Rückfrage endgültig löschen (Enter löscht, Esc bricht ab) |
 | q, Ctrl+C | Beenden |
 
