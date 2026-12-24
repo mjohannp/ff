@@ -240,7 +240,33 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Aktuelles Verzeichnis beobachten
+
+- Status: Entwurf
+- Ziel: Live sehen, wenn andere Programme, zum Beispiel ein Coding Agent, Dateien anlegen, ändern oder löschen.
+- Zielversion: 0.9.0
+- Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| W-1 | `ff` prüft das aktuelle Verzeichnis jede Sekunde auf Änderungen und zeigt sie ohne Tastendruck an. Dauert eine Prüfung lange, zum Beispiel auf Netzlaufwerken, wird die Pause auf das Zehnfache dieser Dauer verlängert. |
+| W-2 | Neue Einträge erscheinen an ihrer Stelle in der Sortierung (E-2), gelöschte verschwinden. Ausgewählt bleibt derselbe Eintrag, auch wenn er verrutscht. Verschwindet er selbst, gilt die Auswahl aus L-9. |
+| W-3 | Ändern sich Änderungsdatum oder Größe der Auswahl, werden Vorschau und Metadaten neu geladen. Ist ein Verzeichnis ausgewählt, gilt das, wenn darin direkt Einträge hinzukommen oder verschwinden. |
+| W-4 | Beim Neuladen bleibt die Scrollposition erhalten. Steht eine scrollbare Vorschau am Ende, bleibt sie am Ende und folgt so einer wachsenden Datei. |
+| W-5 | W-3 und W-4 gelten auch für Textdateien im Vollbild, Umbruch und seitliche Position bleiben erhalten. Ist die Datei gelöscht oder keine Textdatei mehr, erscheint die normale Ansicht. Bilder und SVG-Dateien im Vollbild werden nicht aktualisiert. |
+| W-6 | Neue und geänderte Einträge tragen 10 Sekunden lang rechts in der Liste die Markierung "●". Bei Verzeichnissen gilt als Änderung nur, dass darin direkt Einträge hinzukommen oder verschwinden. |
+| W-7 | Während Sucheingabe, Namenseingabe, Rückfrage zum Löschen und Bearbeiten im Editor ruht die Beobachtung, damit sich nichts unter der Eingabe verschiebt. Danach wird sofort geprüft. |
+| W-8 | Meldungen bleiben beim Aktualisieren bis zum nächsten Tastendruck stehen. |
+| W-9 | Lässt sich das aktuelle Verzeichnis nicht mehr lesen, zum Beispiel weil es gelöscht wurde, bleiben die letzten Einträge stehen und eine Meldung nennt den Fehler. Die Prüfung läuft weiter. |
+| W-10 | Unterverzeichnisse werden nicht beobachtet, abgesehen von W-3 und W-6. |
+
+- Geänderte Anforderungen:
+  - Bekannte Grenzen: "Änderungen im Dateisystem erscheinen nicht automatisch" entfällt, stattdessen gilt W-10.
+  - T-10: Die Vorschau bleibt nur unverändert, solange sich die Datei nicht ändert.
+- Umsetzung: Regelmäßiges Prüfen statt Ereignissen des Betriebssystems. Das funktioniert auf allen Laufwerken gleich und braucht keine weitere Bibliothek.
+- Offene Fragen:
+  - Markierung "●" für neue und geänderte Einträge: ja (Entwurf) oder nein?
+  - Auswahl: bleibt stehen (Entwurf) oder springt sie automatisch zur zuletzt geänderten Datei?
 
 Vorlage für neue Einträge:
 
