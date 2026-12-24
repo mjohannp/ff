@@ -242,7 +242,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Aktuelles Verzeichnis beobachten
 
-- Status: Entwurf
+- Status: Freigegeben
 - Ziel: Live sehen, wenn andere Programme, zum Beispiel ein Coding Agent, Dateien anlegen, ändern oder löschen.
 - Zielversion: 0.9.0
 - Anforderungen:
@@ -264,9 +264,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
   - Bekannte Grenzen: "Änderungen im Dateisystem erscheinen nicht automatisch" entfällt, stattdessen gilt W-10.
   - T-10: Die Vorschau bleibt nur unverändert, solange sich die Datei nicht ändert.
 - Umsetzung: Regelmäßiges Prüfen statt Ereignissen des Betriebssystems. Das funktioniert auf allen Laufwerken gleich und braucht keine weitere Bibliothek.
-- Offene Fragen:
-  - Markierung "●" für neue und geänderte Einträge: ja (Entwurf) oder nein?
-  - Auswahl: bleibt stehen (Entwurf) oder springt sie automatisch zur zuletzt geänderten Datei?
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
