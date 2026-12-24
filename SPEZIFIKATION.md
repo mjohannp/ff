@@ -218,7 +218,13 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Größere Schrittweite beim seitlichen Scrollen
+
+- Status: Freigegeben
+- Ziel: Lange Zeilen im Vollbild schneller erreichen.
+- Zielversion: 0.4.0
+- Geänderte Anforderungen: T-4, Pfeil links/rechts scrollt um 8 Spalten statt um eine.
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
