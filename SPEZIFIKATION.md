@@ -225,7 +225,26 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Editor aus dem Vollbild öffnen
+
+- Status: Entwurf
+- Ziel: Eine Datei beim Lesen im Vollbild direkt bearbeiten, ohne es vorher zu schließen.
+- Zielversion: 0.6.0
+- Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| T-21 | Enter öffnet die Textdatei aus dem Vollbild im Editor. A-1, A-2 und A-4 bis A-7 gelten unverändert. |
+| T-22 | Nach dem Ende des Editors erscheint wieder das Vollbild mit dem neu gelesenen Inhalt. Die Textzeile am oberen Rand, die seitliche Position und der Umbruch bleiben erhalten, soweit T-7 es zulässt. |
+| T-23 | Existiert die Datei danach nicht mehr oder ist sie keine Textdatei mehr, erscheint die normale Ansicht. Für die Auswahl gilt A-3. |
+| T-24 | Startet der Editor nicht, erscheint die normale Ansicht mit der Meldung aus A-5. |
+| T-25 | Die unterste Zeile nennt zusätzlich die Taste "Enter Bearbeiten". |
+| G-16 | Enter öffnet auch eine SVG-Datei aus dem Vollbild im Editor. Danach erscheint das neu gezeichnete Bild. T-23 bis T-25 gelten entsprechend, bei Fehlern im Bild gilt G-9. Bei Bilddateien hat Enter keine Wirkung. |
+
+- Geänderte Anforderungen:
+  - T-10: Enter gehört zu den Tasten mit Wirkung.
+  - G-5: Enter hat bei SVG-Dateien eine Wirkung (G-16).
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
