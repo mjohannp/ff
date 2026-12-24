@@ -210,6 +210,9 @@ fn show_text(
             KeyCode::PageDown => reader.scroll_pages(1),
             KeyCode::Home => reader.jump_to_start(),
             KeyCode::End => reader.jump_to_end(),
+            KeyCode::Char('u') if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+                reader.toggle_wrap();
+            }
             _ => {}
         }
     }

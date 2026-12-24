@@ -39,6 +39,8 @@ pub struct Browser {
     search_text: String,
     /// Im Testlauf wird nichts gelöscht.
     pub dry_run: bool,
+    /// Umbruch im Vollbild, gilt bis zum Beenden für alle Textdateien.
+    wrap: bool,
     preview: Option<Preview>,
     /// Umgebrochene Vorschau, gültig für die gemerkte Breite.
     rows: Vec<Row>,
@@ -60,6 +62,7 @@ impl Browser {
             search: None,
             search_text: String::new(),
             dry_run,
+            wrap: false,
             preview: None,
             rows: Vec::new(),
             rows_width: None,
@@ -114,7 +117,7 @@ impl Browser {
 
     /// Vollbild der Auswahl, wenn sie eine Textdatei ist.
     pub fn read_selected(&mut self) -> Option<Reader<'_>> {
-        Reader::new(self.preview.as_mut()?)
+        Reader::new(self.preview.as_mut()?, &mut self.wrap)
     }
 
     pub fn is_text_selected(&self) -> bool {
@@ -445,6 +448,18 @@ mod tests {
         reader.visible(80, 20);
         assert_eq!(browser.scroll, 9);
         assert_eq!(browser.preview_rows(3, 10)[0].text, "Zei");
+    }
+
+    #[test]
+    fn wrapping_stays_on_for_the_next_file() {
+        let (root, mut browser) = sample();
+        fs::write(root.path().join("c.txt"), "eins zwei").unwrap();
+        browser.reload();
+        browser.move_selection(3);
+        browser.read_selected().unwrap().toggle_wrap();
+        browser.move_selection(1);
+        let rows = browser.read_selected().unwrap().visible(5, 5);
+        assert_eq!(rows.len(), 2);
     }
 
     #[test]

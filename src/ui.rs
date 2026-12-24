@@ -26,6 +26,7 @@ use crate::{
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 
 pub const FULLSCREEN_KEYS: &str = "Leertaste Zurück  q Beenden";
+const TEXT_KEYS: &str = "Leertaste Zurück  u Umbruch  q Beenden";
 
 const DRY_RUN_MODE: &str = " Testlauf ";
 
@@ -81,7 +82,7 @@ pub fn draw_text(frame: &mut Frame, reader: &mut Reader, name: &str, dry_run: bo
     let position = format!("  {} ", reader.position());
     let [text_area, position_area] =
         split_fullscreen_status(frame, status, dry_run, position.width() as u16);
-    let keys = format!(" {FULLSCREEN_KEYS}  ");
+    let keys = format!(" {TEXT_KEYS}  ");
     let name_width = (text_area.width as usize).saturating_sub(keys.width());
     let text = format!("{keys}{}", shorten_left(&sanitize(name), name_width));
     let dim = Style::new().dim();
@@ -325,13 +326,13 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let mut browser = browser(&root);
         let mut reader = browser.read_selected().unwrap();
-        let wide = screen(80, |frame| {
+        let wide = screen(90, |frame| {
             draw_text(frame, &mut reader, "notizen.txt", true);
         });
         assert!(wide[0].starts_with("Zeile "));
         assert!(wide[19].starts_with(" Testlauf "));
         assert!(wide[19].contains("notizen.txt"));
-        let narrow = screen(56, |frame| {
+        let narrow = screen(66, |frame| {
             draw_text(frame, &mut reader, "notizen.txt", false);
         });
         assert!(narrow[19].contains("q Beenden  …"));

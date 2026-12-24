@@ -30,7 +30,8 @@ Im Vollbild einer Textdatei:
 
 | Taste | Wirkung |
 |---|---|
-| Pfeiltasten | Zeilenweise und seitlich scrollen |
+| Pfeiltasten | Zeilenweise und (ohne Umbruch) seitlich scrollen |
+| u | Umbruch an Wortgrenzen ein- und ausschalten, gilt bis zum Beenden |
 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) | Seitenweise scrollen |
 | Pos1/Ende (MacBook: fn+Pfeil links/rechts) | Zum Textanfang oder Textende springen |
 

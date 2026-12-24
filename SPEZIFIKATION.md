@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.4.0
+Version: 0.5.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -148,18 +148,25 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | Kennung | Anforderung |
 |---|---|
 | T-1 | Die Leertaste zeigt eine Textdatei im gesamten Terminalfenster, beginnend am Textanfang. Die unterste Zeile bleibt für Dateiname, Position und Tasten reserviert. SVG-Dateien erscheinen weiterhin als Bild (G-12). |
-| T-2 | Zeilen werden nicht umgebrochen. Was rechts über das Fenster hinausgeht, wird abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
+| T-2 | Ohne Umbruch (Startzustand, siehe T-14) wird, was rechts über das Fenster hinausgeht, abgeschnitten und ist durch seitliches Scrollen erreichbar. Tabulatoren und Steuerzeichen erscheinen wie in V-2 und O-7. |
 | T-3 | Das Syntax-Highlighting entspricht der Vorschau (V-10 bis V-12, V-14 und V-15). Es reicht bis zur sichtbaren Stelle und wird beim Scrollen fortgesetzt. |
-| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts um 8 Spalten. Einen Cursor gibt es nicht. |
+| T-4 | Pfeil auf/ab scrollt um eine Zeile, Pfeil links/rechts ohne Umbruch um 8 Spalten. Einen Cursor gibt es nicht. |
 | T-5 | Bild auf/ab (MacBook: fn+Pfeil auf/ab) scrollt um eine Seite mit einer Zeile Überlappung. |
 | T-6 | Pos1 (MacBook: fn+Pfeil links) springt zum Textanfang, Ende (MacBook: fn+Pfeil rechts) zum Textende. Beide setzen die seitliche Position auf die erste Spalte zurück. |
 | T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
 | T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
 | T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
-| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Alle anderen Tasten haben keine Wirkung. |
-| T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. |
+| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Außer diesen und den Tasten aus T-4 bis T-6 und T-14 hat keine Taste eine Wirkung. |
+| T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. Mit Umbruch gilt T-18. |
 | T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
 | T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
+| T-14 | Die Taste u schaltet im Vollbild einer Textdatei den Umbruch ein und aus. Nach dem Start von `ff` ist er aus. Die Einstellung gilt bis zum Beenden, auch für weitere Textdateien. |
+| T-15 | Umgebrochen wird an Leerzeichen und Tabulatoren, sodass Wörter ganz bleiben. Nur Wörter, die breiter als das Fenster sind, werden am Fensterrand getrennt. |
+| T-16 | Leerzeichen und Tabulatoren an der Umbruchstelle, die nicht mehr in die Zeile passen, entfallen in der Anzeige. Einrückungen am Anfang einer Textzeile bleiben erhalten, Folgezeilen beginnen in der ersten Spalte. |
+| T-17 | Mit Umbruch scrollen Pfeil auf/ab und Bild auf/ab nach angezeigten Zeilen. Pfeil links/rechts hat keine Wirkung. |
+| T-18 | Beim Umschalten und bei Änderung der Fenstergröße bleibt die Textzeile am oberen Rand dieselbe, soweit T-7 es zulässt. Sie erscheint dann ab ihrem Anfang. Beim Umschalten beginnt die seitliche Position in der ersten Spalte. |
+| T-19 | Die Positionsangabe aus T-8 zählt auch mit Umbruch die Zeilen der Datei, nicht die angezeigten. Eine teilweise sichtbare Zeile zählt mit. |
+| T-20 | Die unterste Zeile nennt zusätzlich die Taste "u Umbruch". |
 
 ## Metadaten
 
@@ -218,30 +225,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Zuschaltbarer Umbruch im Vollbild
-
-- Status: Freigegeben
-- Ziel: Fließtext mit langen Zeilen, zum Beispiel Markdown, im Vollbild ohne seitliches Scrollen lesen.
-- Zielversion: 0.5.0
-- Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| T-14 | Die Taste u schaltet im Vollbild einer Textdatei den Umbruch ein und aus. Nach dem Start von `ff` ist er aus. Die Einstellung gilt bis zum Beenden, auch für weitere Textdateien. |
-| T-15 | Umgebrochen wird an Leerzeichen und Tabulatoren, sodass Wörter ganz bleiben. Nur Wörter, die breiter als das Fenster sind, werden am Fensterrand getrennt. |
-| T-16 | Leerzeichen und Tabulatoren an der Umbruchstelle, die nicht mehr in die Zeile passen, entfallen in der Anzeige. Einrückungen am Anfang einer Textzeile bleiben erhalten, Folgezeilen beginnen in der ersten Spalte. |
-| T-17 | Mit Umbruch scrollen Pfeil auf/ab und Bild auf/ab nach angezeigten Zeilen. Pfeil links/rechts hat keine Wirkung. |
-| T-18 | Beim Umschalten und bei Änderung der Fenstergröße bleibt die Textzeile am oberen Rand dieselbe, soweit T-7 es zulässt. Sie erscheint dann ab ihrem Anfang. Beim Umschalten beginnt die seitliche Position in der ersten Spalte. |
-| T-19 | Die Positionsangabe aus T-8 zählt auch mit Umbruch die Zeilen der Datei, nicht die angezeigten. Eine teilweise sichtbare Zeile zählt mit. |
-| T-20 | Die unterste Zeile nennt zusätzlich die Taste "u Umbruch". |
-
-- Geänderte Anforderungen:
-  - T-2: Gilt nur bei ausgeschaltetem Umbruch, dem Startzustand.
-  - T-4: Pfeil links/rechts wirkt nur ohne Umbruch.
-  - T-10: Die Taste u gehört zu den Tasten mit Wirkung.
-  - T-11: Wird mit Umbruch durch T-18 ergänzt.
-- Unverändert: Die Vorschau in den rechten zwei Dritteln (T-13) bricht weiterhin hart am Rand um. Das Syntax-Highlighting (T-3) gilt auch mit Umbruch.
-- Offene Fragen: keine
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 
