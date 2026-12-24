@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.8.0
+Version: 0.9.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -158,7 +158,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
 | T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
 | T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
-| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Außer diesen und den Tasten aus T-4 bis T-6, T-14 und T-21 hat keine Taste eine Wirkung. |
+| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert, solange sich die Datei nicht ändert (siehe [Beobachten](#beobachten)). q und Ctrl+C beenden `ff`. Außer diesen und den Tasten aus T-4 bis T-6, T-14 und T-21 hat keine Taste eine Wirkung. |
 | T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. Mit Umbruch gilt T-18. |
 | T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
 | T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
@@ -227,25 +227,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | L-8 | Beim ersten Fehler stoppt das Löschen. Die Meldung nennt den Pfad ab dem aktuellen Verzeichnis, den Fehler und die Anzahl der bereits gelöschten Einträge. Lässt sich ein Verzeichnis schon beim Zählen nicht vollständig lesen, erscheint statt der Rückfrage eine Meldung. |
 | L-9 | Danach liest `ff` das Verzeichnis neu. Ausgewählt ist der Eintrag, der an die Stelle des gelöschten rückt, sonst der letzte. |
 
-## Bekannte Grenzen
-
-Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen eine spätere Umsetzung.
-
-- Kopieren, Verschieben und Umbenennen von Einträgen gibt es nicht.
-- Suche in Unterverzeichnissen und Dateiinhalten, Filter und wählbare Sortierung gibt es nicht.
-- Änderungen im Dateisystem erscheinen nicht automatisch. Neu gelesen wird beim Verzeichniswechsel und nach dem Bearbeiten, Anlegen und Löschen, Vorschau und Metadaten auch bei jeder neuen Auswahl.
-- Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
-- Von Archiven werden nur ZIP-Dateien unterstützt.
-- HEIC, PDF und komprimierte SVG-Dateien (`.svgz`) werden nicht als Bild angezeigt.
-
-## Geplant
-
-### Aktuelles Verzeichnis beobachten
-
-- Status: Freigegeben
-- Ziel: Live sehen, wenn andere Programme, zum Beispiel ein Coding Agent, Dateien anlegen, ändern oder löschen.
-- Zielversion: 0.9.0
-- Anforderungen:
+## Beobachten
 
 | Kennung | Anforderung |
 |---|---|
@@ -260,11 +242,22 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 | W-9 | Lässt sich das aktuelle Verzeichnis nicht mehr lesen, zum Beispiel weil es gelöscht wurde, bleiben die letzten Einträge stehen und eine Meldung nennt den Fehler. Die Prüfung läuft weiter. |
 | W-10 | Unterverzeichnisse werden nicht beobachtet, abgesehen von W-3 und W-6. |
 
-- Geänderte Anforderungen:
-  - Bekannte Grenzen: "Änderungen im Dateisystem erscheinen nicht automatisch" entfällt, stattdessen gilt W-10.
-  - T-10: Die Vorschau bleibt nur unverändert, solange sich die Datei nicht ändert.
-- Umsetzung: Regelmäßiges Prüfen statt Ereignissen des Betriebssystems. Das funktioniert auf allen Laufwerken gleich und braucht keine weitere Bibliothek.
-- Offene Fragen: keine
+`ff` prüft regelmäßig, statt Ereignisse des Betriebssystems auszuwerten. Das funktioniert auf allen Laufwerken gleich und braucht keine weitere Bibliothek.
+
+## Bekannte Grenzen
+
+Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen eine spätere Umsetzung.
+
+- Kopieren, Verschieben und Umbenennen von Einträgen gibt es nicht.
+- Suche in Unterverzeichnissen und Dateiinhalten, Filter und wählbare Sortierung gibt es nicht.
+- Beobachtet wird nur das aktuelle Verzeichnis. Änderungen in Unterverzeichnissen erscheinen nur nach W-3 und W-6.
+- Das Laden blockiert die Bedienung. Sehr große Verzeichnisse oder langsame Laufwerke können zu Verzögerungen führen.
+- Von Archiven werden nur ZIP-Dateien unterstützt.
+- HEIC, PDF und komprimierte SVG-Dateien (`.svgz`) werden nicht als Bild angezeigt.
+
+## Geplant
+
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 

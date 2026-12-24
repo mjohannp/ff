@@ -40,6 +40,7 @@ Im Vollbild einer Textdatei:
 
 ## Verhalten
 
+- Änderungen im aktuellen Verzeichnis, zum Beispiel durch einen Coding Agent, erscheinen spätestens nach etwa einer Sekunde. Neue und geänderte Einträge tragen 10 Sekunden lang ein "●", auch im Vollbild wird der Text aktualisiert. Unterverzeichnisse werden nicht beobachtet.
 - Bei Verzeichnissen zeigt die Vorschau deren Inhalt.
 - Bei Textdateien in einer erkannten Sprache zeigt die Vorschau Syntax-Highlighting in den Farben des Terminals.
 - Die Metadaten zeigen Typ, Größe (bei Verzeichnissen die Anzahl der Einträge), Änderungsdatum und Rechte. In Fenstern mit weniger als 15 Zeilen entfallen sie.

@@ -34,6 +34,15 @@ pub struct Reader<'a> {
     height: usize,
 }
 
+/// Leseposition, um nach dem Neuladen an derselben Stelle weiterzulesen.
+pub struct Position {
+    top: usize,
+    left: usize,
+    width: usize,
+    height: usize,
+    at_end: bool,
+}
+
 impl<'a> Reader<'a> {
     /// Liefert `None`, wenn die Vorschau keinen Text enthält.
     pub fn new(preview: &'a mut Preview, wrap: &'a mut bool) -> Option<Self> {
@@ -77,6 +86,31 @@ impl<'a> Reader<'a> {
             .take(height)
             .map(|row| cut(row, self.left, width))
             .collect()
+    }
+
+    pub fn save(&self) -> Position {
+        let count = self.count();
+        Position {
+            top: self.top,
+            left: self.left,
+            width: self.width,
+            height: self.height,
+            at_end: count > self.height && self.top + self.height >= count,
+        }
+    }
+
+    /// Stellt die Position wieder her. Stand sie am Textende, folgt sie dem neuen Ende.
+    pub fn restore(&mut self, position: &Position) {
+        self.width = position.width;
+        self.height = position.height;
+        self.arrange(0);
+        self.top = if position.at_end {
+            usize::MAX
+        } else {
+            position.top
+        };
+        self.left = position.left;
+        self.clamp();
     }
 
     /// Schaltet den Umbruch um, die Textzeile am oberen Rand bleibt dieselbe.
@@ -146,13 +180,18 @@ impl<'a> Reader<'a> {
         self.clamp();
     }
 
-    fn clamp(&mut self) {
-        let (count, longest) = if *self.wrap {
-            (self.parts.len(), 0)
+    /// Anzahl der angezeigten Zeilen im ganzen Text.
+    fn count(&self) -> usize {
+        if *self.wrap {
+            self.parts.len()
         } else {
-            (self.rows.len(), self.longest)
-        };
-        self.top = self.top.min(count.saturating_sub(self.height));
+            self.rows.len()
+        }
+    }
+
+    fn clamp(&mut self) {
+        let longest = if *self.wrap { 0 } else { self.longest };
+        self.top = self.top.min(self.count().saturating_sub(self.height));
         self.left = self.left.min(longest.saturating_sub(self.width));
     }
 }
@@ -373,6 +412,25 @@ mod tests {
         let mut reader = Reader::new(&mut preview, &mut wrap).unwrap();
         assert_eq!(texts(&mut reader, 80, 10), ["[Leere Datei]"]);
         assert!(Reader::new(&mut load("a.bin", "\0"), &mut false).is_none());
+    }
+
+    #[test]
+    fn restores_the_position_or_follows_the_end() {
+        for mut wrap in [false, true] {
+            let mut old = load("a.txt", &numbered(30));
+            let mut reader = Reader::new(&mut old, &mut wrap).unwrap();
+            reader.visible(1, 10);
+            reader.scroll_lines(4);
+            let middle = reader.save();
+            reader.jump_to_end();
+            let end = reader.save();
+            let mut new = load("a.txt", &numbered(50));
+            let mut reader = Reader::new(&mut new, &mut wrap).unwrap();
+            reader.restore(&middle);
+            assert_eq!(texts(&mut reader, 1, 10)[0], "5");
+            reader.restore(&end);
+            assert!(reader.position().ends_with("-50 von 50"));
+        }
     }
 
     #[test]

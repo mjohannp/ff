@@ -11,6 +11,7 @@ mod preview;
 mod reader;
 mod search;
 mod ui;
+mod watch;
 
 use std::{
     env,
@@ -19,6 +20,7 @@ use std::{
     path::Path,
     process,
     sync::{Arc, atomic::AtomicBool},
+    time::Instant,
 };
 
 use browser::Browser;
@@ -33,6 +35,7 @@ use ratatui::{
     },
 };
 use reader::Reader;
+use watch::Schedule;
 
 fn main() -> io::Result<()> {
     // Ein Parameter wie das frühere --dry-run darf nicht unbemerkt wirkungslos sein.
@@ -54,9 +57,20 @@ fn main() -> io::Result<()> {
 }
 
 fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> {
+    let mut schedule = Schedule::new();
     loop {
         terminal.draw(|frame| ui::draw(frame, browser))?;
-        let Event::Key(key) = event::read()? else {
+        let event = if browser.is_busy() {
+            // Die Beobachtung ruht und holt die Prüfung direkt nach der Eingabe nach.
+            schedule.check_soon();
+            event::read()?
+        } else if let Some(event) = schedule.wait()? {
+            event
+        } else {
+            schedule.run(|| browser.refresh(Instant::now()));
+            continue;
+        };
+        let Event::Key(key) = event else {
             continue;
         };
         if key.kind == KeyEventKind::Release {
@@ -115,13 +129,10 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                         }
                     }
                 } else {
-                    let name = browser.selected().map_or(String::new(), |e| e.name.clone());
-                    if let Some(reader) = browser.read_selected() {
-                        match show_text(terminal, reader, &name)? {
-                            TextClosed::Back => {}
-                            TextClosed::Quit => return Ok(()),
-                            TextClosed::Edit => open_selected(terminal, browser)?,
-                        }
+                    match show_text(terminal, browser, &mut schedule)? {
+                        TextClosed::Back => {}
+                        TextClosed::Quit => return Ok(()),
+                        TextClosed::Edit => open_selected(terminal, browser)?,
                     }
                 }
             }
@@ -205,41 +216,69 @@ fn show_picture(terminal: &mut DefaultTerminal, path: &Path) -> io::Result<Close
     Ok(closed)
 }
 
-/// Zeigt eine Textdatei im Vollbild, bis es geschlossen wird.
+/// Zeigt die ausgewählte Textdatei im Vollbild, bis es geschlossen wird oder sie verschwindet.
 fn show_text(
     terminal: &mut DefaultTerminal,
-    mut reader: Reader,
-    name: &str,
+    browser: &mut Browser,
+    schedule: &mut Schedule,
 ) -> io::Result<TextClosed> {
+    let Some((path, name)) = browser.selected().map(|e| (e.path.clone(), e.name.clone())) else {
+        return Ok(TextClosed::Back);
+    };
+    let mut position = None;
     loop {
-        terminal.draw(|frame| ui::draw_text(frame, &mut reader, name))?;
-        let Event::Key(key) = event::read()? else {
-            continue;
+        let probe = browser.probe();
+        let Some(mut reader) = browser.read_selected() else {
+            return Ok(TextClosed::Back);
         };
-        if key.kind == KeyEventKind::Release {
-            continue;
+        if let Some(position) = &position {
+            reader.restore(position);
         }
-        match closed_by(key) {
-            Some(Closed::Quit) => return Ok(TextClosed::Quit),
-            Some(_) => return Ok(TextClosed::Back),
-            None => {}
-        }
-        match key.code {
-            KeyCode::Enter => return Ok(TextClosed::Edit),
-            KeyCode::Up => reader.scroll_lines(-1),
-            KeyCode::Down => reader.scroll_lines(1),
-            KeyCode::Left => reader.scroll_sideways(-1),
-            KeyCode::Right => reader.scroll_sideways(1),
-            KeyCode::PageUp => reader.scroll_pages(-1),
-            KeyCode::PageDown => reader.scroll_pages(1),
-            KeyCode::Home => reader.jump_to_start(),
-            KeyCode::End => reader.jump_to_end(),
-            KeyCode::Char('u') if !key.modifiers.contains(KeyModifiers::CONTROL) => {
-                reader.toggle_wrap();
+        loop {
+            terminal.draw(|frame| ui::draw_text(frame, &mut reader, &name))?;
+            match schedule.wait()? {
+                Some(Event::Key(key)) if key.kind != KeyEventKind::Release => {
+                    if let Some(closed) = read_key(&mut reader, key) {
+                        return Ok(closed);
+                    }
+                }
+                Some(_) => {}
+                None if schedule.run(|| probe.has_changed()) => break,
+                None => {}
             }
-            _ => {}
+        }
+        position = Some(reader.save());
+        browser.refresh(Instant::now());
+        // Fehlermeldungen sind nur in der normalen Ansicht sichtbar.
+        if browser.message.is_some() || browser.selected().is_none_or(|e| e.path != path) {
+            return Ok(TextClosed::Back);
         }
     }
+}
+
+/// Verarbeitet eine Taste im Vollbild einer Textdatei.
+fn read_key(reader: &mut Reader, key: KeyEvent) -> Option<TextClosed> {
+    match closed_by(key) {
+        Some(Closed::Quit) => return Some(TextClosed::Quit),
+        Some(_) => return Some(TextClosed::Back),
+        None => {}
+    }
+    match key.code {
+        KeyCode::Enter => return Some(TextClosed::Edit),
+        KeyCode::Up => reader.scroll_lines(-1),
+        KeyCode::Down => reader.scroll_lines(1),
+        KeyCode::Left => reader.scroll_sideways(-1),
+        KeyCode::Right => reader.scroll_sideways(1),
+        KeyCode::PageUp => reader.scroll_pages(-1),
+        KeyCode::PageDown => reader.scroll_pages(1),
+        KeyCode::Home => reader.jump_to_start(),
+        KeyCode::End => reader.jump_to_end(),
+        KeyCode::Char('u') if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+            reader.toggle_wrap();
+        }
+        _ => {}
+    }
+    None
 }
 
 /// Tasten, die jedes Vollbild schließen.

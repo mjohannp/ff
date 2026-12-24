@@ -163,6 +163,7 @@ fn question(deletion: &Deletion, width: usize) -> String {
 fn draw_directory(frame: &mut Frame, browser: &mut Browser, area: Rect) {
     let title = sanitize(&browser.directory.to_string_lossy());
     let block = panel(title, area);
+    let width = block.inner(area).width as usize;
     let items: Vec<ListItem> = browser
         .entries
         .iter()
@@ -172,13 +173,33 @@ fn draw_directory(frame: &mut Frame, browser: &mut Browser, area: Rect) {
                 (_, true) => RowStyle::Directory,
                 _ => RowStyle::Text,
             };
-            ListItem::new(e.label()).style(text_style(style))
+            let label = if browser.is_marked(e) {
+                with_mark(&e.label(), width)
+            } else {
+                e.label()
+            };
+            ListItem::new(label).style(text_style(style))
         })
         .collect();
     let list = List::new(items)
         .block(block)
         .highlight_style(Style::new().not_dim().reversed());
     frame.render_stateful_widget(list, area, &mut browser.list);
+}
+
+/// Setzt die Markierung für neue und geänderte Einträge an den rechten Rand.
+fn with_mark(label: &str, width: usize) -> String {
+    let available = width.saturating_sub(2);
+    let mut used = 0;
+    let mut text: String = label
+        .chars()
+        .take_while(|c| {
+            used += c.width().unwrap_or(0);
+            used <= available
+        })
+        .collect();
+    text.push_str(&" ".repeat(available.saturating_sub(text.width())));
+    text + " ●"
 }
 
 fn draw_details(frame: &mut Frame, browser: &Browser, area: Rect) {
@@ -317,6 +338,13 @@ mod tests {
         let narrow = screen(50, |frame| draw(frame, &mut browser));
         assert!(!narrow[18].contains("Leertaste"));
         assert!(narrow[18].contains("34 %"));
+    }
+
+    #[test]
+    fn mark_stays_visible_next_to_long_names() {
+        assert_eq!(with_mark(" a", 6), " a   ●");
+        assert_eq!(with_mark(" abcdefgh", 6), " abc ●");
+        assert_eq!(with_mark(" 日本語", 6), " 日  ●");
     }
 
     #[test]

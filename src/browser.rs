@@ -1,8 +1,10 @@
 //! Zustand des Dateimanagers: Verzeichnis, Auswahl, Vorschau.
 
 use std::{
+    collections::HashMap,
     io,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 
 use ratatui::widgets::ListState;
@@ -16,7 +18,11 @@ use crate::{
     preview::{Preview, Progress, Row},
     reader::Reader,
     search::Query,
+    watch::{Stamps, stamps},
 };
+
+/// So lange bleiben neue und geänderte Einträge markiert.
+const MARK_DURATION: Duration = Duration::from_secs(10);
 
 /// Laufende Sucheingabe.
 pub struct Search {
@@ -42,6 +48,10 @@ pub struct Browser {
     search_text: String,
     /// Umbruch im Vollbild, gilt bis zum Beenden für alle Textdateien.
     wrap: bool,
+    /// Zuletzt gesehener Stand der Einträge.
+    stamps: Stamps,
+    /// Neue und geänderte Einträge mit dem Zeitpunkt der Entdeckung.
+    marks: HashMap<PathBuf, Instant>,
     preview: Option<Preview>,
     /// Umgebrochene Vorschau, gültig für die gemerkte Breite.
     rows: Vec<Row>,
@@ -64,12 +74,15 @@ impl Browser {
             search: None,
             search_text: String::new(),
             wrap: false,
+            stamps: Stamps::new(),
+            marks: HashMap::new(),
             preview: None,
             rows: Vec::new(),
             rows_width: None,
             highlighted: Progress::default(),
             page: 1,
         };
+        browser.stamps = stamps(&browser.entries);
         browser.select(first_index(&browser.entries));
         Ok(browser)
     }
@@ -299,7 +312,8 @@ impl Browser {
         let index = self.list.selected().unwrap_or(0);
         match list_entries(&self.directory) {
             Ok(entries) => {
-                self.entries = entries;
+                let stamps = stamps(&entries);
+                self.adopt(entries, stamps);
                 self.select(index.min(self.entries.len().saturating_sub(1)));
             }
             Err(e) => self.message = Some(format!("{}: {e}", self.directory.display())),
@@ -332,11 +346,14 @@ impl Browser {
                 let index = select
                     .and_then(|path| entries.iter().position(|e| e.path == path))
                     .unwrap_or_else(|| first_index(&entries));
+                let stamps = stamps(&entries);
                 if self.directory != directory {
                     self.search_text.clear();
+                    self.marks.clear();
+                    self.stamps.clone_from(&stamps);
                 }
                 self.directory = directory;
-                self.entries = entries;
+                self.adopt(entries, stamps);
                 self.list = ListState::default();
                 self.select(index);
             }
@@ -344,9 +361,90 @@ impl Browser {
         }
     }
 
+    /// Solange eine Eingabe läuft, darf sich darunter nichts verschieben.
+    pub fn is_busy(&self) -> bool {
+        self.deletion.is_some() || self.search.is_some() || self.creation.is_some()
+    }
+
+    pub fn is_marked(&self, entry: &Entry) -> bool {
+        self.marks.contains_key(&entry.path)
+    }
+
+    /// Übernimmt Änderungen im Dateisystem und behält Auswahl und Scrollposition bei.
+    pub fn refresh(&mut self, now: Instant) {
+        self.marks
+            .retain(|_, since| now.saturating_duration_since(*since) < MARK_DURATION);
+        let entries = match list_entries(&self.directory) {
+            Ok(entries) => entries,
+            Err(e) => {
+                self.message = Some(format!("{}: {e}", self.directory.display()));
+                return;
+            }
+        };
+        let new = stamps(&entries);
+        if new == self.stamps {
+            return;
+        }
+        let index = self.list.selected().unwrap_or(0);
+        let path = self.selected().map(|entry| entry.path.clone());
+        let changed = path
+            .as_ref()
+            .is_none_or(|path| new.get(path) != self.stamps.get(path));
+        // Ist die Auswahl verschwunden, rückt der nächste verbliebene Eintrag nach.
+        let target = self.entries[index.min(self.entries.len())..]
+            .iter()
+            .filter(|old| new.contains_key(&old.path))
+            .find_map(|old| entries.iter().position(|entry| entry.path == old.path))
+            .unwrap_or(entries.len().saturating_sub(1));
+        self.adopt(entries, new);
+        if self.entries.get(target).map(|entry| &entry.path) != path.as_ref() {
+            self.select(target);
+            return;
+        }
+        self.list.select(Some(target));
+        if changed {
+            self.reload_preview();
+        }
+    }
+
+    /// Momentaufnahme, mit der sich Änderungen erkennen lassen, während die Vorschau ausgeliehen ist.
+    pub fn probe(&self) -> Probe {
+        Probe {
+            directory: self.directory.clone(),
+            stamps: self.stamps.clone(),
+        }
+    }
+
+    /// Ersetzt die Einträge des aktuellen Verzeichnisses und markiert neue und geänderte.
+    fn adopt(&mut self, entries: Vec<Entry>, stamps: Stamps) {
+        let now = Instant::now();
+        for entry in entries.iter().filter(|entry| !entry.is_parent()) {
+            if stamps.get(&entry.path) != self.stamps.get(&entry.path) {
+                self.marks.insert(entry.path.clone(), now);
+            }
+        }
+        self.entries = entries;
+        self.stamps = stamps;
+    }
+
+    /// Lädt den Inhalt neu. Am Ende einer scrollbaren Vorschau folgt sie dem neuen Ende.
+    fn reload_preview(&mut self) {
+        let at_end = self.rows_width.is_some()
+            && self.rows.len() > self.page
+            && self.scroll + self.page >= self.rows.len();
+        let scroll = if at_end { usize::MAX } else { self.scroll };
+        self.load_preview();
+        // Begrenzt wird beim nächsten Umbruch.
+        self.scroll = scroll;
+    }
+
     fn select(&mut self, index: usize) {
         self.list
             .select((!self.entries.is_empty()).then_some(index));
+        self.load_preview();
+    }
+
+    fn load_preview(&mut self) {
         self.preview = self.selected().map(Preview::load);
         self.details = self
             .selected()
@@ -354,6 +452,18 @@ impl Browser {
             .map(|(entry, preview)| details::describe(entry, preview));
         self.rows_width = None;
         self.scroll = 0;
+    }
+}
+
+/// Siehe `Browser::probe`.
+pub struct Probe {
+    directory: PathBuf,
+    stamps: Stamps,
+}
+
+impl Probe {
+    pub fn has_changed(&self) -> bool {
+        list_entries(&self.directory).map_or(true, |entries| stamps(&entries) != self.stamps)
     }
 }
 
@@ -539,6 +649,92 @@ mod tests {
         assert!(browser.creation.is_none());
         let message = browser.message.unwrap();
         assert!(message.starts_with("Nicht angelegt: neu: "));
+    }
+
+    fn marked(browser: &Browser) -> Vec<&str> {
+        let marked = browser.entries.iter().filter(|e| browser.is_marked(e));
+        marked.map(|e| e.name.as_str()).collect()
+    }
+
+    #[test]
+    fn refresh_keeps_selection_and_marks_changes() {
+        let (root, mut browser) = sample();
+        browser.move_selection(1);
+        let probe = browser.probe();
+        // Eigenes Verzeichnis, denn ".." ist sonst das Temp-Verzeichnis, das andere Tests ändern.
+        let inner = Browser::new(root.path().join("zoo")).unwrap();
+        assert!(!inner.probe().has_changed());
+        browser.refresh(Instant::now());
+        assert!(marked(&browser).is_empty());
+
+        fs::create_dir(root.path().join("mitte")).unwrap();
+        fs::write(root.path().join("A.bin"), [0u8; 9]).unwrap();
+        fs::write(root.path().join("Alpha/innen"), "").unwrap();
+        assert!(probe.has_changed());
+        browser.refresh(Instant::now());
+        assert_eq!(name(&browser), "zoo");
+        assert_eq!(marked(&browser), ["Alpha", "mitte", "A.bin"]);
+        browser.refresh(Instant::now() + MARK_DURATION);
+        assert!(marked(&browser).is_empty());
+    }
+
+    #[test]
+    fn refresh_moves_on_when_the_selection_vanished() {
+        let (root, mut browser) = sample();
+        browser.move_selection(1);
+        fs::remove_dir(root.path().join("Alpha")).unwrap();
+        fs::remove_dir(root.path().join("zoo")).unwrap();
+        browser.refresh(Instant::now());
+        assert_eq!(name(&browser), "A.bin");
+        browser.move_selection(1);
+        fs::remove_file(root.path().join("b.txt")).unwrap();
+        browser.refresh(Instant::now());
+        assert_eq!(name(&browser), "A.bin");
+    }
+
+    #[test]
+    fn refresh_keeps_scroll_position_or_follows_the_end() {
+        let (root, mut browser) = sample();
+        let path = root.path().join("b.txt");
+        browser.move_selection(3);
+        browser.preview_rows(20, 10);
+        browser.scroll_preview(1);
+        fs::write(&path, "neu\n".repeat(60)).unwrap();
+        browser.refresh(Instant::now());
+        assert_eq!(browser.preview_rows(20, 10)[0].text, "neu");
+        assert_eq!(browser.scroll, 9);
+        browser.scroll_preview(100);
+        fs::write(&path, "neu\n".repeat(80)).unwrap();
+        browser.refresh(Instant::now());
+        browser.preview_rows(20, 10);
+        assert_eq!(browser.scroll, 70);
+        fs::write(&path, "kurz").unwrap();
+        browser.refresh(Instant::now());
+        browser.preview_rows(20, 10);
+        assert_eq!(browser.scroll, 0);
+    }
+
+    #[test]
+    fn refresh_reports_a_vanished_directory_and_keeps_entries() {
+        let (root, mut browser) = sample();
+        fs::remove_dir_all(root.path()).unwrap();
+        browser.refresh(Instant::now());
+        assert!(browser.message.is_some());
+        assert_eq!(name(&browser), "Alpha");
+        fs::create_dir(root.path()).unwrap();
+        browser.refresh(Instant::now());
+        assert_eq!(name(&browser), "..");
+    }
+
+    #[test]
+    fn marks_do_not_survive_directory_change() {
+        let (root, mut browser) = sample();
+        create(&mut browser, NewKind::Directory, "neu");
+        assert_eq!(marked(&browser), ["neu"]);
+        browser.open_selected();
+        browser.go_up();
+        assert_eq!(browser.directory, root.path());
+        assert!(marked(&browser).is_empty());
     }
 
     #[test]
