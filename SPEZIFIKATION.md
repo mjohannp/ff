@@ -228,7 +228,35 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Dateien und Verzeichnisse anlegen
+
+- Status: Entwurf
+- Ziel: Neue Dateien und Verzeichnisse anlegen, ohne `ff` zu verlassen.
+- Zielversion: 0.7.0, entwickelt im Branch `neu-anlegen`
+- Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| N-1 | Die Taste n fragt nach dem Namen einer neuen Datei, N (Shift+n) nach dem eines neuen Verzeichnisses. Angelegt wird im aktuellen Verzeichnis. |
+| N-2 | Die Eingabe ersetzt die Tastenhilfe und zeigt "Neue Datei:" oder "Neues Verzeichnis:" und den bisher eingegebenen Namen. Alle druckbaren Zeichen gehören zum Namen, die Rücktaste löscht das letzte. Ctrl+C beendet `ff`, ohne etwas anzulegen. |
+| N-3 | Enter legt die leere Datei oder das leere Verzeichnis an. Esc bricht ab, ebenso Enter ohne Namen. Auswahl und Scrollposition sind nach dem Abbruch unverändert. |
+| N-4 | Danach liest `ff` das Verzeichnis neu und wählt den neuen Eintrag aus. Enter öffnet dann die Datei im Editor (B-3) oder wechselt in das Verzeichnis (B-2). |
+| N-5 | Bestehende Einträge werden nie überschrieben oder verändert. Gibt es den Namen schon, erscheint "Gibt es schon" und die Eingabe bleibt zum Korrigieren offen. Ob Groß- und Kleinschreibung zählt, entscheidet das Dateisystem (unter macOS meist nicht). |
+| N-6 | Der Name darf keinen Schrägstrich enthalten und nicht `.` oder `..` lauten. Enter zeigt dann "Name nicht erlaubt", die Eingabe bleibt offen. Verschachtelte Pfade lassen sich also nicht in einem Schritt anlegen. |
+| N-7 | Namen mit Punkt am Anfang sind erlaubt und erzeugen versteckte Einträge (E-4). |
+| N-8 | Bei anderen Fehlern, zum Beispiel fehlenden Rechten, endet die Eingabe und eine Meldung nennt Name und Fehler. |
+| N-9 | Im Testlauf wird nichts angelegt. Enter zeigt stattdessen die Meldung, was angelegt würde. |
+
+- Geänderte Anforderungen:
+  - Zweck: `ff` verändert Dateien durch bestätigtes Löschen und legt Einträge an.
+  - B-13, S-8, S-9: Zum nächsten Treffer springt s statt n.
+  - B-15, B-16 (neu): Tasten n und N.
+  - O-2: Die Tastenhilfe nennt "n/N Neu" statt "Bild↑↓ Vorschau", damit sie in 80 Spalten passt.
+  - L-12: Der Testlauf betrifft Löschen und Anlegen.
+  - Bekannte Grenzen: "Anlegen" entfällt.
+- Offene Fragen:
+  - Taste für den nächsten Treffer: s (Entwurf), oder bleibt n bei der Suche und das Anlegen erhält a und A?
+  - Testlauf: nichts anlegen (Entwurf) oder echt anlegen?
 
 Vorlage für neue Einträge:
 
