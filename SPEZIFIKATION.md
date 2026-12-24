@@ -228,11 +228,21 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
+### Testlauf entfernen
+
+- Status: Freigegeben
+- Ziel: `ff` vereinfachen. Vor dem Löschen schützt weiterhin die Rückfrage.
+- Zielversion: 0.7.0, entwickelt im Branch `neu-anlegen`
+- Geänderte Anforderungen:
+  - L-10, L-11 und L-12 entfallen.
+  - R-4: Es gibt keinen Startparameter mehr. Bei jedem Parameter, auch `--dry-run`, startet `ff` nicht und gibt eine Fehlermeldung aus.
+- Offene Fragen: keine
+
 ### Dateien und Verzeichnisse anlegen
 
-- Status: Entwurf
+- Status: Freigegeben
 - Ziel: Neue Dateien und Verzeichnisse anlegen, ohne `ff` zu verlassen.
-- Zielversion: 0.7.0, entwickelt im Branch `neu-anlegen`
+- Zielversion: 0.8.0, entwickelt im Branch `neu-anlegen`
 - Anforderungen:
 
 | Kennung | Anforderung |
@@ -245,18 +255,14 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 | N-6 | Der Name darf keinen Schrägstrich enthalten und nicht `.` oder `..` lauten. Enter zeigt dann "Name nicht erlaubt", die Eingabe bleibt offen. Verschachtelte Pfade lassen sich also nicht in einem Schritt anlegen. |
 | N-7 | Namen mit Punkt am Anfang sind erlaubt und erzeugen versteckte Einträge (E-4). |
 | N-8 | Bei anderen Fehlern, zum Beispiel fehlenden Rechten, endet die Eingabe und eine Meldung nennt Name und Fehler. |
-| N-9 | Im Testlauf wird nichts angelegt. Enter zeigt stattdessen die Meldung, was angelegt würde. |
 
 - Geänderte Anforderungen:
   - Zweck: `ff` verändert Dateien durch bestätigtes Löschen und legt Einträge an.
   - B-13, S-8, S-9: Zum nächsten Treffer springt s statt n.
   - B-15, B-16 (neu): Tasten n und N.
   - O-2: Die Tastenhilfe nennt "n/N Neu" statt "Bild↑↓ Vorschau", damit sie in 80 Spalten passt.
-  - L-12: Der Testlauf betrifft Löschen und Anlegen.
   - Bekannte Grenzen: "Anlegen" entfällt.
-- Offene Fragen:
-  - Taste für den nächsten Treffer: s (Entwurf), oder bleibt n bei der Suche und das Anlegen erhält a und A?
-  - Testlauf: nichts anlegen (Entwurf) oder echt anlegen?
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
