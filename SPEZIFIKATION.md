@@ -218,7 +218,30 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-Derzeit nichts.
+### Zuschaltbarer Umbruch im Vollbild
+
+- Status: Entwurf
+- Ziel: Fließtext mit langen Zeilen, zum Beispiel Markdown, im Vollbild ohne seitliches Scrollen lesen.
+- Zielversion: 0.5.0
+- Anforderungen:
+
+| Kennung | Anforderung |
+|---|---|
+| T-14 | Die Taste u schaltet im Vollbild einer Textdatei den Umbruch ein und aus. Nach dem Start von `ff` ist er aus. Die Einstellung gilt bis zum Beenden, auch für weitere Textdateien. |
+| T-15 | Umgebrochen wird an Leerzeichen und Tabulatoren, sodass Wörter ganz bleiben. Nur Wörter, die breiter als das Fenster sind, werden am Fensterrand getrennt. |
+| T-16 | Leerzeichen und Tabulatoren an der Umbruchstelle, die nicht mehr in die Zeile passen, entfallen in der Anzeige. Einrückungen am Anfang einer Textzeile bleiben erhalten, Folgezeilen beginnen in der ersten Spalte. |
+| T-17 | Mit Umbruch scrollen Pfeil auf/ab und Bild auf/ab nach angezeigten Zeilen. Pfeil links/rechts hat keine Wirkung. |
+| T-18 | Beim Umschalten und bei Änderung der Fenstergröße bleibt die Textzeile am oberen Rand dieselbe, soweit T-7 es zulässt. Sie erscheint dann ab ihrem Anfang. Beim Umschalten beginnt die seitliche Position in der ersten Spalte. |
+| T-19 | Die Positionsangabe aus T-8 zählt auch mit Umbruch die Zeilen der Datei, nicht die angezeigten. Eine teilweise sichtbare Zeile zählt mit. |
+| T-20 | Die unterste Zeile nennt zusätzlich die Taste "u Umbruch". |
+
+- Geänderte Anforderungen:
+  - T-2: Gilt nur bei ausgeschaltetem Umbruch, dem Startzustand.
+  - T-4: Pfeil links/rechts wirkt nur ohne Umbruch.
+  - T-10: Die Taste u gehört zu den Tasten mit Wirkung.
+  - T-11: Wird mit Umbruch durch T-18 ergänzt.
+- Unverändert: Die Vorschau in den rechten zwei Dritteln (T-13) bricht weiterhin hart am Rand um. Das Syntax-Highlighting (T-3) gilt auch mit Umbruch.
+- Offene Fragen: keine
 
 Vorlage für neue Einträge:
 
