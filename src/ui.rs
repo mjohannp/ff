@@ -26,7 +26,7 @@ use crate::{
 const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 
 pub const FULLSCREEN_KEYS: &str = "Leertaste Zurück  q Beenden";
-const TEXT_KEYS: &str = "Leertaste Zurück  u Umbruch  q Beenden";
+const TEXT_KEYS: &str = "Leertaste Zurück  Enter Editor  u Umbruch  q Beenden";
 
 const DRY_RUN_MODE: &str = " Testlauf ";
 
@@ -326,13 +326,13 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let mut browser = browser(&root);
         let mut reader = browser.read_selected().unwrap();
-        let wide = screen(90, |frame| {
+        let wide = screen(100, |frame| {
             draw_text(frame, &mut reader, "notizen.txt", true);
         });
         assert!(wide[0].starts_with("Zeile "));
         assert!(wide[19].starts_with(" Testlauf "));
         assert!(wide[19].contains("notizen.txt"));
-        let narrow = screen(66, |frame| {
+        let narrow = screen(80, |frame| {
             draw_text(frame, &mut reader, "notizen.txt", false);
         });
         assert!(narrow[19].contains("q Beenden  …"));

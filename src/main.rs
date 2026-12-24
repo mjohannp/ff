@@ -110,10 +110,12 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                 } else {
                     let dry_run = browser.dry_run;
                     let name = browser.selected().map_or(String::new(), |e| e.name.clone());
-                    if let Some(reader) = browser.read_selected()
-                        && let Closed::Quit = show_text(terminal, reader, &name, dry_run)?
-                    {
-                        return Ok(());
+                    if let Some(reader) = browser.read_selected() {
+                        match show_text(terminal, reader, &name, dry_run)? {
+                            TextClosed::Back => {}
+                            TextClosed::Quit => return Ok(()),
+                            TextClosed::Edit => open_selected(terminal, browser)?,
+                        }
                     }
                 }
             }
@@ -125,25 +127,37 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
             KeyCode::PageUp => browser.scroll_preview(-1),
             KeyCode::PageDown => browser.scroll_preview(1),
             KeyCode::Esc => browser.go_up(),
-            KeyCode::Enter => {
-                if let Some(path) = browser.open_selected() {
-                    let editor = editor::choose(env::var_os("EDITOR"));
-                    let outcome = edit(terminal, &editor, &path, &browser.directory)?;
-                    browser.reload();
-                    if let Err(e) = outcome {
-                        browser.message = Some(format!(
-                            "Editor \"{}\" startet nicht: {e}",
-                            editor.to_string_lossy()
-                        ));
-                    }
-                }
-            }
+            KeyCode::Enter => open_selected(terminal, browser)?,
             _ => {}
         }
     }
 }
 
-/// Wie die Vollbild-Vorschau endete.
+/// Wechselt in das ausgewählte Verzeichnis oder öffnet die ausgewählte Textdatei im Editor.
+fn open_selected(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> {
+    let Some(path) = browser.open_selected() else {
+        return Ok(());
+    };
+    let editor = editor::choose(env::var_os("EDITOR"));
+    let outcome = edit(terminal, &editor, &path, &browser.directory)?;
+    browser.reload();
+    if let Err(e) = outcome {
+        browser.message = Some(format!(
+            "Editor \"{}\" startet nicht: {e}",
+            editor.to_string_lossy()
+        ));
+    }
+    Ok(())
+}
+
+/// Wie das Vollbild einer Textdatei endete.
+enum TextClosed {
+    Back,
+    Quit,
+    Edit,
+}
+
+/// Wie das Vollbild eines Bildes endete.
 enum Closed {
     Back,
     Quit,
@@ -189,7 +203,7 @@ fn show_text(
     mut reader: Reader,
     name: &str,
     dry_run: bool,
-) -> io::Result<Closed> {
+) -> io::Result<TextClosed> {
     loop {
         terminal.draw(|frame| ui::draw_text(frame, &mut reader, name, dry_run))?;
         let Event::Key(key) = event::read()? else {
@@ -198,10 +212,13 @@ fn show_text(
         if key.kind == KeyEventKind::Release {
             continue;
         }
-        if let Some(closed) = closed_by(key) {
-            return Ok(closed);
+        match closed_by(key) {
+            Some(Closed::Quit) => return Ok(TextClosed::Quit),
+            Some(_) => return Ok(TextClosed::Back),
+            None => {}
         }
         match key.code {
+            KeyCode::Enter => return Ok(TextClosed::Edit),
             KeyCode::Up => reader.scroll_lines(-1),
             KeyCode::Down => reader.scroll_lines(1),
             KeyCode::Left => reader.scroll_sideways(-1),

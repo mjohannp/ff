@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.5.0
+Version: 0.6.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -156,7 +156,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | T-7 | Gescrollt wird nur so weit, dass die letzte Zeile unten und das Ende der längsten Zeile rechts im Fenster steht. Passt der Text ganz ins Fenster, haben die Tasten aus T-4 bis T-6 keine Wirkung. |
 | T-8 | Die unterste Zeile zeigt die Nummern der ersten und letzten sichtbaren Zeile sowie die Gesamtzahl, zum Beispiel "Zeile 1-40 von 312". In schmalen Fenstern wird zuerst der Dateiname gekürzt. |
 | T-9 | Es gilt die Ladegrenze aus V-7. Bei längeren Dateien ist das Textende das Ende des geladenen Teils, dort steht derselbe Hinweis wie in der Vorschau. |
-| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Außer diesen und den Tasten aus T-4 bis T-6 und T-14 hat keine Taste eine Wirkung. |
+| T-10 | Leertaste oder Esc schließt das Vollbild. Verzeichnis, Auswahl und Scrollposition der Vorschau sind danach unverändert. q und Ctrl+C beenden `ff`. Außer diesen und den Tasten aus T-4 bis T-6, T-14 und T-21 hat keine Taste eine Wirkung. |
 | T-11 | Ändert sich die Fenstergröße, bleibt die erste sichtbare Zeile stehen, soweit T-7 es zulässt. Mit Umbruch gilt T-18. |
 | T-12 | Bei leeren Dateien steht "[Leere Datei]" im Vollbild. |
 | T-13 | Die Vorschau in den rechten zwei Dritteln bleibt für Textdateien unverändert erhalten, einschließlich Umbruch und Syntax-Highlighting. |
@@ -167,6 +167,9 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | T-18 | Beim Umschalten und bei Änderung der Fenstergröße bleibt die Textzeile am oberen Rand dieselbe, soweit T-7 es zulässt. Sie erscheint dann ab ihrem Anfang. Beim Umschalten beginnt die seitliche Position in der ersten Spalte. |
 | T-19 | Die Positionsangabe aus T-8 zählt auch mit Umbruch die Zeilen der Datei, nicht die angezeigten. Eine teilweise sichtbare Zeile zählt mit. |
 | T-20 | Die unterste Zeile nennt zusätzlich die Taste "u Umbruch". |
+| T-21 | Enter schließt das Vollbild und öffnet die Textdatei im Editor. Es gelten A-1 bis A-7. Im Vollbild einer SVG-Datei oder Bilddatei hat Enter keine Wirkung (G-5). |
+| T-22 | Nach dem Ende des Editors erscheint die normale Ansicht, nicht das Vollbild. |
+| T-23 | Die unterste Zeile nennt zusätzlich die Taste "Enter Editor". |
 
 ## Metadaten
 
@@ -225,21 +228,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ## Geplant
 
-### Editor aus dem Vollbild öffnen
-
-- Status: Freigegeben
-- Ziel: Eine Datei beim Lesen im Vollbild direkt bearbeiten, ohne es vorher zu schließen.
-- Zielversion: 0.6.0
-- Anforderungen:
-
-| Kennung | Anforderung |
-|---|---|
-| T-21 | Enter schließt das Vollbild und öffnet die Textdatei im Editor. Es gelten A-1 bis A-7. Im Vollbild einer SVG-Datei oder Bilddatei hat Enter keine Wirkung (G-5). |
-| T-22 | Nach dem Ende des Editors erscheint die normale Ansicht, nicht das Vollbild. |
-| T-23 | Die unterste Zeile nennt zusätzlich die Taste "Enter Editor". |
-
-- Geänderte Anforderungen: T-10, Enter gehört zu den Tasten mit Wirkung.
-- Offene Fragen: keine
+Derzeit nichts.
 
 Vorlage für neue Einträge:
 
