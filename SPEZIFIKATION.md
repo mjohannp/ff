@@ -1,6 +1,6 @@
 # Spezifikation ff
 
-Version: 0.6.0
+Version: 0.7.0
 
 Dieses Dokument legt fest, was `ff` tut. Der Grundstand der Version 0.1.0 wurde nachträglich aus dem Code abgeleitet (23.12.2026). Version 0.2.0 fasst alle Erweiterungen zusammen, die seitdem zuerst hier spezifiziert wurden. Begriffe wie "Eintrag", "Auswahl" und "Textdatei" sind in [GLOSSARY.md](GLOSSARY.md) definiert.
 
@@ -39,7 +39,7 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | R-1 | `ff` ist in Rust (Edition 2024) geschrieben und nutzt `ratatui` für die Darstellung, `syntect` für das Syntax-Highlighting und `two-face` für die Sprachdefinitionen. Bilder liest `image`, `ratatui-image` zeigt sie an, `resvg` zeichnet SVG-Dateien. Die Sprachdefinitionen sind in `ff` eingebettet. |
 | R-2 | `ff` setzt ein Unix-System voraus. Entwickelt wird es unter macOS. |
 | R-3 | Zum Bearbeiten muss `vi` im Suchpfad liegen, wenn `$EDITOR` nicht gesetzt ist. |
-| R-4 | Es gibt keine Konfigurationsdatei. Einziger Startparameter ist `--dry-run` (siehe [Löschen](#löschen)). Bei jedem anderen Parameter startet `ff` nicht, sondern gibt eine Fehlermeldung aus, damit ein Tippfehler nicht unbemerkt zum echten Löschen führt. |
+| R-4 | Es gibt keine Konfigurationsdatei und keine Startparameter. Wird ein Parameter übergeben, startet `ff` nicht, sondern gibt eine Fehlermeldung aus. |
 | R-5 | Die Oberfläche ist deutsch. Fehlertexte des Betriebssystems erscheinen unverändert. |
 
 ## Aufbau der Oberfläche
@@ -211,9 +211,6 @@ Die Nummer steht in `Cargo.toml`, `Cargo.lock` und am Anfang dieses Dokuments un
 | L-7 | Gelöscht wird nur, was bei der Rückfrage gezählt wurde. Kommt danach in einem betroffenen Verzeichnis etwas hinzu, bleiben der neue Eintrag und seine übergeordneten Verzeichnisse erhalten und es gilt L-8. |
 | L-8 | Beim ersten Fehler stoppt das Löschen. Die Meldung nennt den Pfad ab dem aktuellen Verzeichnis, den Fehler und die Anzahl der bereits gelöschten Einträge. Lässt sich ein Verzeichnis schon beim Zählen nicht vollständig lesen, erscheint statt der Rückfrage eine Meldung. |
 | L-9 | Danach liest `ff` das Verzeichnis neu. Ausgewählt ist der Eintrag, der an die Stelle des gelöschten rückt, sonst der letzte. |
-| L-10 | `ff --dry-run` startet den Testlauf. Rückfrage und Tasten sind gleich, Enter löscht aber nichts. Stattdessen listet die Vorschau alle Pfade in der Reihenfolge auf, in der sie gelöscht würden. Bild auf/ab scrollt die Liste, jede andere Taste schließt sie und wirkt wie gewohnt. |
-| L-11 | Im Testlauf steht dauerhaft "Testlauf" in der untersten Zeile, auch in Rückfrage und Meldungen. |
-| L-12 | Der Testlauf betrifft nur das Löschen. Im Editor gespeicherte Änderungen sind echt. Ob die Rechte zum Löschen ausreichen, prüft er nicht. |
 
 ## Bekannte Grenzen
 
@@ -227,16 +224,6 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 - HEIC, PDF und komprimierte SVG-Dateien (`.svgz`) werden nicht als Bild angezeigt.
 
 ## Geplant
-
-### Testlauf entfernen
-
-- Status: Freigegeben
-- Ziel: `ff` vereinfachen. Vor dem Löschen schützt weiterhin die Rückfrage.
-- Zielversion: 0.7.0, entwickelt im Branch `neu-anlegen`
-- Geänderte Anforderungen:
-  - L-10, L-11 und L-12 entfallen.
-  - R-4: Es gibt keinen Startparameter mehr. Bei jedem Parameter, auch `--dry-run`, startet `ff` nicht und gibt eine Fehlermeldung aus.
-- Offene Fragen: keine
 
 ### Dateien und Verzeichnisse anlegen
 

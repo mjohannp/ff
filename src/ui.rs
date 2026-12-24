@@ -28,8 +28,6 @@ const MIN_HEIGHT_FOR_DETAILS: u16 = 14;
 pub const FULLSCREEN_KEYS: &str = "Leertaste Zurück  q Beenden";
 const TEXT_KEYS: &str = "Leertaste Zurück  Enter Editor  u Umbruch  q Beenden";
 
-const DRY_RUN_MODE: &str = " Testlauf ";
-
 const HELP: &str = " Enter Öffnen  Esc Zurück  Bild↑↓ Vorschau  / Suchen  x Löschen  q Beenden";
 
 pub fn draw(frame: &mut Frame, browser: &mut Browser) {
@@ -54,7 +52,7 @@ pub fn draw(frame: &mut Frame, browser: &mut Browser) {
 }
 
 /// Vollbild mit zentriertem Bild. Ohne Bild erscheint nur die unterste Zeile mit `text`.
-pub fn draw_picture(frame: &mut Frame, picture: Option<&Protocol>, text: &str, dry_run: bool) {
+pub fn draw_picture(frame: &mut Frame, picture: Option<&Protocol>, text: &str) {
     let [main, status] = split_status(frame.area());
     if let Some(picture) = picture {
         let size = picture.size();
@@ -64,15 +62,14 @@ pub fn draw_picture(frame: &mut Frame, picture: Option<&Protocol>, text: &str, d
         );
         frame.render_widget(Image::new(picture), area);
     }
-    let [text_area, _] = split_fullscreen_status(frame, status, dry_run, 0);
     frame.render_widget(
         Paragraph::new(format!(" {}", sanitize(text))).style(Style::new().dim()),
-        text_area,
+        status,
     );
 }
 
 /// Vollbild mit dem sichtbaren Ausschnitt einer Textdatei.
-pub fn draw_text(frame: &mut Frame, reader: &mut Reader, name: &str, dry_run: bool) {
+pub fn draw_text(frame: &mut Frame, reader: &mut Reader, name: &str) {
     let [main, status] = split_status(frame.area());
     let rows = reader.visible(main.width as usize, main.height as usize);
     let lines: Vec<Line> = rows.iter().map(preview_line).collect();
@@ -80,30 +77,17 @@ pub fn draw_text(frame: &mut Frame, reader: &mut Reader, name: &str, dry_run: bo
 
     // Die Position bleibt auch in schmalen Fenstern sichtbar, gekürzt wird zuerst der Name.
     let position = format!("  {} ", reader.position());
-    let [text_area, position_area] =
-        split_fullscreen_status(frame, status, dry_run, position.width() as u16);
+    let [text_area, position_area] = Layout::horizontal([
+        Constraint::Fill(1),
+        Constraint::Length(position.width() as u16),
+    ])
+    .areas(status);
     let keys = format!(" {TEXT_KEYS}  ");
     let name_width = (text_area.width as usize).saturating_sub(keys.width());
     let text = format!("{keys}{}", shorten_left(&sanitize(name), name_width));
     let dim = Style::new().dim();
     frame.render_widget(Paragraph::new(text).style(dim), text_area);
     frame.render_widget(Paragraph::new(position).style(dim), position_area);
-}
-
-/// Zeichnet die Kennung des Testlaufs und teilt den Rest: Text links, `suffix` Spalten rechts.
-fn split_fullscreen_status(frame: &mut Frame, area: Rect, dry_run: bool, suffix: u16) -> [Rect; 2] {
-    let mode = if dry_run { DRY_RUN_MODE } else { "" };
-    let [mode_area, text_area, suffix_area] = Layout::horizontal([
-        Constraint::Length(mode.width() as u16),
-        Constraint::Fill(1),
-        Constraint::Length(suffix),
-    ])
-    .areas(area);
-    frame.render_widget(
-        Paragraph::new(mode).style(Style::new().bold().reversed()),
-        mode_area,
-    );
-    [text_area, suffix_area]
 }
 
 /// Teilt die unterste Zeile ab.
@@ -113,7 +97,6 @@ pub fn split_status(area: Rect) -> [Rect; 2] {
 
 fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
     let alert = Style::new().bold().reversed();
-    let mode = if browser.dry_run { DRY_RUN_MODE } else { "" };
     let suffix = if browser.deletion.is_some() {
         "  Enter Ja  Esc Nein "
     } else if browser.search.as_ref().is_some_and(|search| !search.found) {
@@ -122,14 +105,12 @@ fn draw_status(frame: &mut Frame, browser: &Browser, area: Rect) {
         ""
     };
     // Tasten der Rückfrage und "Kein Treffer" bleiben auch in schmalen Fenstern sichtbar.
-    let [mode_area, text_area, suffix_area] = Layout::horizontal([
-        Constraint::Length(mode.width() as u16),
+    let [text_area, suffix_area] = Layout::horizontal([
         Constraint::Fill(1),
         Constraint::Length(suffix.width() as u16),
     ])
     .areas(area);
 
-    frame.render_widget(Paragraph::new(mode).style(alert), mode_area);
     frame.render_widget(Paragraph::new(suffix).style(alert), suffix_area);
 
     if let Some(search) = &browser.search {
@@ -306,7 +287,7 @@ mod tests {
 
     fn browser(root: &tempfile::TempDir) -> Browser {
         fs::write(root.path().join("notizen.txt"), "Zeile\n".repeat(50)).unwrap();
-        Browser::new(root.path().to_path_buf(), false).unwrap()
+        Browser::new(root.path().to_path_buf()).unwrap()
     }
 
     #[test]
@@ -327,13 +308,12 @@ mod tests {
         let mut browser = browser(&root);
         let mut reader = browser.read_selected().unwrap();
         let wide = screen(100, |frame| {
-            draw_text(frame, &mut reader, "notizen.txt", true);
+            draw_text(frame, &mut reader, "notizen.txt");
         });
         assert!(wide[0].starts_with("Zeile "));
-        assert!(wide[19].starts_with(" Testlauf "));
         assert!(wide[19].contains("notizen.txt"));
         let narrow = screen(80, |frame| {
-            draw_text(frame, &mut reader, "notizen.txt", false);
+            draw_text(frame, &mut reader, "notizen.txt");
         });
         assert!(narrow[19].contains("q Beenden  …"));
         assert!(narrow[19].ends_with("Zeile 1-19 von 50 "));

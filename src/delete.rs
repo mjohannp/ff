@@ -40,10 +40,6 @@ impl Deletion {
         root.is_dir.then_some(self.targets.len() - 1)
     }
 
-    pub fn paths(&self) -> impl ExactSizeIterator<Item = &Path> {
-        self.targets.iter().map(|target| target.path.as_path())
-    }
-
     /// Löscht endgültig und stoppt beim ersten Fehler.
     pub fn execute(self) -> Result<(), Failure> {
         for (deleted, Target { path, is_dir }) in self.targets.into_iter().enumerate() {
@@ -118,8 +114,9 @@ mod tests {
         let root = sample();
         let deletion = plan(&root.path().join("weg"));
         let paths: Vec<_> = deletion
-            .paths()
-            .map(|p| p.strip_prefix(root.path()).unwrap().to_str().unwrap())
+            .targets
+            .iter()
+            .map(|t| t.path.strip_prefix(root.path()).unwrap().to_str().unwrap())
             .collect();
         assert_eq!(
             paths,

@@ -45,7 +45,6 @@ Im Vollbild einer Textdatei:
 - Bilder (PNG, JPEG, GIF, WebP, BMP, TIFF, SVG) erscheinen im Vollbild. Volle Qualität erfordert ein Terminal mit Bildprotokoll, zum Beispiel iTerm2, Kitty oder Ghostty. Sonst besteht das Bild aus groben Farbblöcken.
 - Andere Binärdateien erhalten nur einen Hinweis und lassen sich nicht öffnen.
 - Verzeichnisse werden mit ihrem gesamten Inhalt gelöscht, bei Links nur der Link. Einen Papierkorb gibt es nicht.
-- `ff --dry-run` startet einen Testlauf: Statt zu löschen, zeigt die Vorschau, welche Pfade gelöscht würden.
 - Textdateien öffnen sich im Editor aus `$EDITOR`, sonst in `vi`. Editoren mit eigenem Fenster brauchen einen Zusatz zum Warten, zum Beispiel `export EDITOR="code --wait"`.
 - Die Vorschau lädt höchstens die ersten 256 KB einer Datei.
 

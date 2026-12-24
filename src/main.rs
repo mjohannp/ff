@@ -32,20 +32,14 @@ use ratatui::{
 };
 use reader::Reader;
 
-const DRY_RUN: &str = "--dry-run";
-
 fn main() -> io::Result<()> {
-    let mut dry_run = false;
-    for argument in env::args_os().skip(1) {
-        // Ein Tippfehler darf nicht unbemerkt zum echten Löschen führen.
-        if argument != DRY_RUN {
-            eprintln!("Unbekannter Parameter: {}", argument.to_string_lossy());
-            eprintln!("Aufruf: ff [{DRY_RUN}]");
-            process::exit(2);
-        }
-        dry_run = true;
+    // Ein Parameter wie das frühere --dry-run darf nicht unbemerkt wirkungslos sein.
+    if let Some(argument) = env::args_os().nth(1) {
+        eprintln!("Unbekannter Parameter: {}", argument.to_string_lossy());
+        eprintln!("Aufruf: ff");
+        process::exit(2);
     }
-    let mut browser = Browser::new(env::current_dir()?, dry_run)?;
+    let mut browser = Browser::new(env::current_dir()?)?;
     // Ctrl+C im Editor oder einem daraus gestarteten Befehl darf den Dateimanager nicht beenden.
     signal_hook::flag::register(
         signal_hook::consts::SIGINT,
@@ -93,14 +87,11 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
             continue;
         }
         browser.message = None;
-        if !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
-            browser.close_dry_run_list();
-        }
         match key.code {
             KeyCode::Char('q') => return Ok(()),
             KeyCode::Char(' ') => {
                 if let Some(path) = browser.selected_picture() {
-                    match show_picture(terminal, &path, browser.dry_run)? {
+                    match show_picture(terminal, &path)? {
                         Closed::Back => {}
                         Closed::Quit => return Ok(()),
                         Closed::Failed(error) => {
@@ -108,10 +99,9 @@ fn run(terminal: &mut DefaultTerminal, browser: &mut Browser) -> io::Result<()> 
                         }
                     }
                 } else {
-                    let dry_run = browser.dry_run;
                     let name = browser.selected().map_or(String::new(), |e| e.name.clone());
                     if let Some(reader) = browser.read_selected() {
-                        match show_text(terminal, reader, &name, dry_run)? {
+                        match show_text(terminal, reader, &name)? {
                             TextClosed::Back => {}
                             TextClosed::Quit => return Ok(()),
                             TextClosed::Edit => open_selected(terminal, browser)?,
@@ -165,8 +155,8 @@ enum Closed {
 }
 
 /// Zeigt ein Bild im Vollbild, bis es geschlossen wird.
-fn show_picture(terminal: &mut DefaultTerminal, path: &Path, dry_run: bool) -> io::Result<Closed> {
-    terminal.draw(|frame| ui::draw_picture(frame, None, "Bild wird geladen", dry_run))?;
+fn show_picture(terminal: &mut DefaultTerminal, path: &Path) -> io::Result<Closed> {
+    terminal.draw(|frame| ui::draw_picture(frame, None, "Bild wird geladen"))?;
     let picture = match picture::load(path) {
         Ok(picture) => picture,
         Err(e) => return Ok(Closed::Failed(e.to_string())),
@@ -188,7 +178,7 @@ fn show_picture(terminal: &mut DefaultTerminal, path: &Path, dry_run: bool) -> i
         };
         // Bildreste der vorherigen Größe entfernen.
         terminal.clear()?;
-        terminal.draw(|frame| ui::draw_picture(frame, fitted.as_ref(), &text, dry_run))?;
+        terminal.draw(|frame| ui::draw_picture(frame, fitted.as_ref(), &text))?;
         if let Some(closed) = wait_for_close()? {
             break closed;
         }
@@ -202,10 +192,9 @@ fn show_text(
     terminal: &mut DefaultTerminal,
     mut reader: Reader,
     name: &str,
-    dry_run: bool,
 ) -> io::Result<TextClosed> {
     loop {
-        terminal.draw(|frame| ui::draw_text(frame, &mut reader, name, dry_run))?;
+        terminal.draw(|frame| ui::draw_text(frame, &mut reader, name))?;
         let Event::Key(key) = event::read()? else {
             continue;
         };

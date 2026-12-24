@@ -37,8 +37,6 @@ pub struct Browser {
     pub search: Option<Search>,
     /// Zuletzt bestätigter Suchtext, gilt nur im aktuellen Verzeichnis.
     search_text: String,
-    /// Im Testlauf wird nichts gelöscht.
-    pub dry_run: bool,
     /// Umbruch im Vollbild, gilt bis zum Beenden für alle Textdateien.
     wrap: bool,
     preview: Option<Preview>,
@@ -50,7 +48,7 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn new(directory: PathBuf, dry_run: bool) -> io::Result<Self> {
+    pub fn new(directory: PathBuf) -> io::Result<Self> {
         let mut browser = Browser {
             entries: list_entries(&directory)?,
             directory,
@@ -61,7 +59,6 @@ impl Browser {
             deletion: None,
             search: None,
             search_text: String::new(),
-            dry_run,
             wrap: false,
             preview: None,
             rows: Vec::new(),
@@ -230,25 +227,11 @@ impl Browser {
         }
     }
 
-    /// Löscht das Vorbereitete oder zeigt im Testlauf nur, was gelöscht würde.
+    /// Löscht das Vorbereitete.
     pub fn confirm_deletion(&mut self) {
         let Some(deletion) = self.deletion.take() else {
             return;
         };
-        if self.dry_run {
-            let paths: Vec<String> = deletion
-                .paths()
-                .map(|path| path.display().to_string())
-                .collect();
-            self.message = Some(match paths.len() {
-                1 => "1 Eintrag würde gelöscht".into(),
-                n => format!("{n} Einträge würden gelöscht"),
-            });
-            self.preview = Some(Preview::DryRun(paths));
-            self.rows_width = None;
-            self.scroll = 0;
-            return;
-        }
         let result = deletion.execute();
         self.refresh_after_deletion();
         if let Err(Failure {
@@ -270,13 +253,6 @@ impl Browser {
             .unwrap_or(path)
             .display()
             .to_string()
-    }
-
-    /// Schließt die Liste des Testlaufs und zeigt wieder die Vorschau der Auswahl.
-    pub fn close_dry_run_list(&mut self) {
-        if let (Some(Preview::DryRun(_)), Some(index)) = (&self.preview, self.list.selected()) {
-            self.select(index);
-        }
     }
 
     /// Liest neu und behält die Position in der Liste, damit der nachrückende Eintrag ausgewählt ist.
@@ -367,7 +343,7 @@ mod tests {
         fs::create_dir(root.path().join("Alpha")).unwrap();
         fs::write(root.path().join("b.txt"), "Zeile\n".repeat(50)).unwrap();
         fs::write(root.path().join("A.bin"), [0u8, 1, 2]).unwrap();
-        let browser = Browser::new(root.path().to_path_buf(), false).unwrap();
+        let browser = Browser::new(root.path().to_path_buf()).unwrap();
         (root, browser)
     }
 
@@ -406,7 +382,7 @@ mod tests {
 
     #[test]
     fn root_has_no_parent_entry() {
-        let browser = Browser::new(PathBuf::from("/"), false).unwrap();
+        let browser = Browser::new(PathBuf::from("/")).unwrap();
         assert!(!browser.entries.iter().any(Entry::is_parent));
     }
 
@@ -477,26 +453,6 @@ mod tests {
         assert!(!root.path().join("b.txt").exists());
         assert_eq!(name(&browser), "A.bin");
         assert_eq!(browser.message, None);
-    }
-
-    #[test]
-    fn dry_run_lists_paths_and_keeps_everything() {
-        let (root, mut browser) = sample();
-        fs::write(root.path().join("Alpha/innen"), "x").unwrap();
-        browser.dry_run = true;
-        browser.request_deletion();
-        browser.confirm_deletion();
-        assert!(root.path().join("Alpha/innen").exists());
-        assert_eq!(
-            browser.message.as_deref(),
-            Some("2 Einträge würden gelöscht")
-        );
-        let rows = browser.preview_rows(1000, 10);
-        assert_eq!(rows.len(), 2);
-        assert!(rows[0].text.ends_with("Alpha/innen"));
-        assert!(rows[1].text.ends_with("Alpha"));
-        browser.close_dry_run_list();
-        assert_eq!(browser.preview_rows(1000, 10)[0].text, " innen");
     }
 
     #[test]
@@ -575,7 +531,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         fs::write(root.path().join("a.svg"), "<svg/>").unwrap();
         fs::write(root.path().join("b.txt"), "<svg/>").unwrap();
-        let mut browser = Browser::new(root.path().to_path_buf(), false).unwrap();
+        let mut browser = Browser::new(root.path().to_path_buf()).unwrap();
         let path = root.path().join("a.svg");
         assert_eq!(browser.selected_picture(), Some(path.clone()));
         assert_eq!(browser.open_selected(), Some(path));
