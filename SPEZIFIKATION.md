@@ -220,7 +220,7 @@ Diese Punkte beschreiben den heutigen Stand. Sie sind keine Entscheidung gegen e
 
 ### Zuschaltbarer Umbruch im Vollbild
 
-- Status: Entwurf
+- Status: Freigegeben
 - Ziel: Fließtext mit langen Zeilen, zum Beispiel Markdown, im Vollbild ohne seitliches Scrollen lesen.
 - Zielversion: 0.5.0
 - Anforderungen:
